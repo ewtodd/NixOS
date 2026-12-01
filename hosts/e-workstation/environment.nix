@@ -5,7 +5,7 @@
 }:
 {
 
-  boot.kernelPackages = pkgs.linuxPackages_zen;
+  boot.kernelPackages = pkgs.linuxPackages_latest;
   hardware.firmware = [ pkgs.linux-firmware ];
 
   boot.loader.systemd-boot = {
