@@ -65,9 +65,11 @@ in
         diskSnapshots = 256;
       };
       # Hy4 flash (Tencent, 2026-11): the FP8 release's dense weights, its Engram pack beside it
-      # (/scratch/models/hy4-flash-engram), the routed experts in NVFP4 from AngelSlim's SPARK-4Bit GGUF
-      # (84 GB instead of 149). 5 drafts per step from the checkpoint's DFly2 drafter; images (vision tower on
-      # the iGPU). Served single stream 2026-11-20: 22-28 tok/s decode on code and prose, 26.6 at 131k context.
+      # (/scratch/models/hy4-flash-engram). Routed experts (2026-12-02): the release's FP8 for the hot ones on the
+      # cards, NVFP4 from AngelSlim's SPARK-4Bit GGUF for the cold ones on the iGPU (--apu-experts-gguf; decode
+      # mean 47.6 tok/s vs 37.9 all-FP8 and 52.2 all-NVFP4, accuracy between the two); --expert-cache 32: the
+      # cards' FP8 copies follow the conversations served (every expert in NVFP4 on the iGPU; decode steps 4-9%
+      # shorter). 5 drafts per step from the checkpoint's DFly2 drafter; images (vision tower on the iGPU).
       instances.hy4 = {
         model = "/scratch/models/hy4-flash-fp8";
         servedModelName = "hy4-flash";
@@ -82,7 +84,8 @@ in
         # --routing-log: the experts each run picks, kept beside its disk snapshots; half of the next start's
         # placement of hot experts on the cards (the other half the package's profile).
         extraFlags = [
-          "--experts-gguf /scratch/models/hy4-flash-angelslim/Hy4-flash-SPARK-4Bit.gguf"
+          "--apu-experts-gguf /scratch/models/hy4-flash-angelslim/Hy4-flash-SPARK-4Bit.gguf"
+          "--expert-cache 32"
           "--routing-log /work/unholy-snapshots/hy4/routing-log.txt"
         ];
       };
