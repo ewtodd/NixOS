@@ -14,6 +14,10 @@
         dns = {
           bind_hosts = [ "127.0.0.1" ];
           port = 5353;
+          # Every LAN and Wi-Fi query arrives from nu's dnsmasq on loopback, so
+          # AdGuard's per-client limit (20 a second) would be one budget for the
+          # whole network, with the excess silently dropped.
+          ratelimit_whitelist = [ "127.0.0.1" ];
           upstream_dns = [
             "1.1.1.1"
             "8.8.8.8"
