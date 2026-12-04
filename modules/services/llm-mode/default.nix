@@ -7,10 +7,9 @@
 
 # Which model set owns a host's GPUs. On son-of-anton: an unholy instance, a mode of its own name (`ds4`:
 # DeepSeek-V4-Flash, `glm`: GLM-5.3-Flash, `hy4`: Hy4 flash, each on both R9700s + the iGPU), `qwen` (Radiance:
-# Qwen3.8-27B on the R9700s, gufo: Qwen3.8-Flash-Next on the iGPU), `dual` (Radiance beside
-# DeepSeek-V4.1-Flash on the iGPU) or a Radiance variant, a mode of its own name (`heretic`, `image`: that
-# server on the R9700s, gufo's Flash-Next on the iGPU). On fiona: an eklow instance, a mode
-# of its own name (one today, `qwen4`: Qwen 4 35B-A3B on the A770M). The model
+# Qwen3.8-27B on the R9700s, gufo: Qwen4-35B-A3B on the iGPU) or a Radiance variant, a mode of its own
+# name (`heretic`, `image`: that server on the R9700s, gufo's Qwen4-35B-A3B on the iGPU). On fiona: an
+# eklow instance, a mode of its own name (one today, `qwen4`: Qwen 4 35B-A3B on the A770M). The model
 # services do not start on their own; `llm-mode-boot` starts the last selected mode (or the default, also when a
 # redeploy has removed or renamed the recorded one) and
 # `llm-mode <mode>` switches at run time, no redeploy. `llm-mode pause` stops them all and keeps the
@@ -22,30 +21,22 @@ let
 
   hasUnholy = svc.unholy.enable;
   hasQwenPair = svc.radiance.enable && svc.gufoStrix.enable;
-  hasDual = hasQwenPair && svc.gufoStrix.deepseek.enable;
   hasEklow = svc.eklow.enable;
   # eklow's own module (inputs.eklow) declares the instances; modules/services/eklow sets them.
   eklowInstances = config.services.eklow.instances;
 
-  radianceModes =
-    lib.optionalAttrs hasQwenPair (
-      {
-        qwen = [
-          "radiance.service"
-          "gufo-strix.service"
-        ];
-      }
-      // lib.mapAttrs (name: _: [
-        "radiance-${name}.service"
-        "gufo-strix.service"
-      ]) svc.radiance.variants
-    )
-    // lib.optionalAttrs hasDual {
-      dual = [
+  radianceModes = lib.optionalAttrs hasQwenPair (
+    {
+      qwen = [
         "radiance.service"
-        "gufo-deepseek.service"
+        "gufo-strix.service"
       ];
-    };
+    }
+    // lib.mapAttrs (name: _: [
+      "radiance-${name}.service"
+      "gufo-strix.service"
+    ]) svc.radiance.variants
+  );
 
   modes =
     lib.optionalAttrs hasUnholy (
@@ -81,12 +72,6 @@ let
         inherit (v) port;
       }) svc.radiance.variants
     )
-    ++ lib.optionals hasDual [
-      {
-        unit = "gufo-deepseek.service";
-        port = svc.gufoStrix.deepseek.port;
-      }
-    ]
     ++ lib.optionals hasEklow (
       lib.mapAttrsToList (name: inst: {
         unit = "eklow-${name}.service";
@@ -198,7 +183,6 @@ in
           let
             taken = [
               "qwen"
-              "dual"
               "pause"
               "resume"
               "status"
@@ -206,7 +190,7 @@ in
             ++ lib.attrNames (lib.optionalAttrs hasUnholy svc.unholy.instances);
           in
           lib.all (n: !lib.elem n taken) (lib.attrNames svc.radiance.variants);
-        message = "services.radiance.variants: a variant's name is its llm-mode; it cannot be qwen, dual, pause, resume, status or an unholy instance's name.";
+        message = "services.radiance.variants: a variant's name is its llm-mode; it cannot be qwen, pause, resume, status or an unholy instance's name.";
       }
       {
         assertion = modes ? ${cfg.default};

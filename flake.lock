@@ -261,26 +261,6 @@
         "type": "github"
       }
     },
-    "ds41-gufo-extension": {
-      "inputs": {
-        "gufo": [
-          "gufo"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796215203,
-        "narHash": "sha256-K0o0VpAdlmBH2Fiaefwk6G7+ErqIfeaRU9ZTxfP/4Z0=",
-        "owner": "franzmoca",
-        "repo": "ds41-gufo-extension",
-        "rev": "235c69c58511f8053d11a1f8cf68f6b5d85c7060",
-        "type": "github"
-      },
-      "original": {
-        "owner": "franzmoca",
-        "repo": "ds41-gufo-extension",
-        "type": "github"
-      }
-    },
     "eklow": {
       "inputs": {
         "llama-cpp": "llama-cpp",
@@ -621,11 +601,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1796246812,
-        "narHash": "sha256-xSxsmZK/J9z7WOjBSLK1ZGw2hEn0YPWRl/cRntWJJYM=",
+        "lastModified": 1796397087,
+        "narHash": "sha256-8H9ge+lW8BSaZTfbyJIu6csQZEe0mZih9W9x2AwpWhc=",
         "owner": "gufo-org",
         "repo": "gufo",
-        "rev": "f81a286ae80d70e1ea15d9e8e03046e206b7d916",
+        "rev": "ce1f379df9d353b5800b0ce78ee3f24bc59095ff",
         "type": "github"
       },
       "original": {
@@ -1265,7 +1245,6 @@
         "banshee-ucm-conf": "banshee-ucm-conf",
         "base16": "base16",
         "colmena": "colmena",
-        "ds41-gufo-extension": "ds41-gufo-extension",
         "eklow": "eklow",
         "gufo": "gufo",
         "home-manager": "home-manager",

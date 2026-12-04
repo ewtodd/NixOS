@@ -140,29 +140,15 @@ in
     services.gufoStrix = {
       enable = true;
       lanExpose = true;
-      model = "/scratch/models/gufo/swift15-flash-next/Swift-1.5-Qwen3.8-Flash-Next-UD-Q4_K_XL-layout.gguf";
-      mtpModel = "/scratch/models/gufo/qwen3.8-flash-next/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf";
-      draftTokens = 5;
-      mmproj = "/scratch/models/gufo/swift15-flash-next/mmproj-Swift-1.5-Qwen3.8-Flash-Next-BF16.gguf";
-      sessions = 2;
-      context = 262144;
+      model = "/scratch/models/gufo/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+      mtp = true;
+      mmproj = "/scratch/models/gufo/qwen4-35b-a3b/mmproj-BF16.gguf";
+      sessions = 4;
+      context = 1048576;
       yarn = false;
       diskCacheDir = "/scratch/gufo-cache";
       diskCacheBytes = 64 * 1024 * 1024 * 1024;
       logProgress = true;
-      deepseek = {
-        enable = true;
-        # Shard 6 is Unsloth's engram/ IQ4_NL table stamped as shard 6 of 6 (their set_split.py), not the
-        # Q5_K table the build ships with: the extension's maintainer measures UD-IQ2_XXS with IQ4_NL, and
-        # Engram precision moved no score.
-        model = "/scratch/models/dsv41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf";
-        # Lucebox's, the extension's recommended drafter: same acceptance as Unsloth's Q8_0, 2.7 GiB smaller.
-        dsparkModel = "/scratch/models/dsv41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf";
-        mmproj = "/scratch/models/dsv41-flash-1017/mmproj-BF16.gguf";
-        # Estimated 3-5 GiB of RAM left free beside Radiance, which pins no host RAM since 4cbf5058.
-        # Without a cap the cache leaves 2 GiB. 92 GiB holds about 63% of the 146 GiB of experts, most used first.
-        expertCacheBytes = 92 * 1024 * 1024 * 1024;
-      };
     };
     services.llmMode = {
       enable = true;

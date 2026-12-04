@@ -69,7 +69,6 @@ let
           "unholy-hy4"
           "radiance"
           "gufo"
-          "gufo-deepseek"
         ];
       }
     ];
@@ -109,15 +108,13 @@ let
         timeout_secs = 600;
         slots = 1;
       };
+      # A cold 1M-token prefill is at least ~6 min before the first token (gufo's ~3,100 tok/s at 32k depth),
+      # past the 300 s idle default.
       gufo = {
         base_url = "http://${sonOfAnton}:8050/v1";
-        timeout_secs = 1800;
-        slots = 2;
-      };
-      gufo-deepseek = {
-        base_url = "http://${sonOfAnton}:8051/v1";
-        timeout_secs = 1800;
-        slots = 1;
+        timeout_secs = 3600;
+        idle_timeout_secs = 3600;
+        slots = 4;
       };
       # fiona: llama.cpp serves the title model on the Iris Xe; eklow serves the chat model (Qwen 4 35B-A3B), the
       # embeddings and the reranker on the A770M. Another eklow instance, an llm-mode of its own, would get its own
@@ -174,15 +171,6 @@ let
         ];
       }
       {
-        name = "dual";
-        label = "DeepSeek-V4.1-Flash and Qwen3.8-27B";
-        host = "son-of-anton";
-        upstreams = [
-          "radiance"
-          "gufo-deepseek"
-        ];
-      }
-      {
         name = "heretic";
         label = "Gemma 4 31B heretic-ara";
         host = "son-of-anton";
@@ -209,12 +197,11 @@ let
     ];
     # reasoning_efforts: what each server takes (unholy: none/low/high/max for DeepSeek-V4-Flash, low/high/max
     # for GLM-5.3-Flash, which always thinks, so none is answered with low; none/high for Hy4 flash; Radiance, as its /v1/models lists:
-    # none/minimal/low/medium/xhigh, answering high and max with a 400; gufo takes everything, but its
-    # template has none/low/medium/xhigh). The Qwen pair alias high to xhigh, their default, so "high" means each
-    # model's normal thinking whichever one "auto" lands on (clamping would give them medium). tier: DeepSeek-V4-Flash,
-    # GLM-5.3-Flash, Hy4 flash and DeepSeek-V4.1-Flash (no two of them up at once; V4.1 has one session, so in llm-mode dual "auto"
-    # takes the 27B once it is busy), then Qwen3.8-27B, then Flash-Next, which "auto" takes when Radiance is full or
-    # down, then eklow on fiona (Qwen 4 35B-A3B), which is up when son-of-anton is not.
+    # none/minimal/low/medium/xhigh, answering high and max with a 400; gufo and eklow take Qwen 4's none/low/high/xhigh).
+    # Radiance aliases high to xhigh, its default, so "high" means each model's normal thinking whichever one "auto"
+    # lands on (clamping would give it medium). tier: DeepSeek-V4-Flash, GLM-5.3-Flash and Hy4 flash (no two of them
+    # up at once), then Qwen3.8-27B, then Qwen 4 35B-A3B on the iGPU, which "auto" takes when Radiance is full or down,
+    # then eklow on fiona (the same model), which is up when son-of-anton is not.
     models = [
       {
         id = "unholy/dsv4-flash";
@@ -278,22 +265,6 @@ let
         tier = 3;
       }
       {
-        # The fork's template turns low, high and max into a reasoning budget; xhigh would just be high.
-        id = "gufo/deepseek-v4.1-flash";
-        upstream = "gufo-deepseek";
-        upstream_model = "deepseek-v4.1-flash";
-        display_name = "DeepSeek-V4.1-Flash";
-        context_length = 1048576;
-        reasoning_efforts = [
-          "none"
-          "low"
-          "high"
-          "max"
-        ];
-        default_reasoning_effort = "high";
-        tier = 3;
-      }
-      {
         id = "radiance/qwen3.8-27b";
         upstream = "radiance";
         upstream_model = "qwen3.8-27b";
@@ -325,19 +296,23 @@ let
         default_reasoning_effort = "high";
       }
       {
-        id = "gufo/qwen3.8-flash-next";
+        id = "gufo/qwen4-35b-a3b";
         upstream = "gufo";
-        upstream_model = "qwen3.8-flash-next";
-        display_name = "Qwen3.8-Flash-Next";
-        context_length = 262144;
+        upstream_model = "qwen4-35b-a3b";
+        display_name = "Qwen 4 35B-A3B (gufo)";
+        context_length = 1048576;
         reasoning_efforts = [
           "none"
           "low"
-          "medium"
+          "high"
           "xhigh"
         ];
-        default_reasoning_effort = "xhigh";
-        effort_aliases.high = "xhigh";
+        default_reasoning_effort = "high";
+        effort_aliases = {
+          minimal = "low";
+          medium = "high";
+          max = "xhigh";
+        };
         tier = 1;
       }
       {
@@ -467,8 +442,7 @@ let
           "unholy/glm5.3-flash"
           "unholy/hy4-flash"
           "radiance/qwen3.8-27b"
-          "gufo/qwen3.8-flash-next"
-          "gufo/deepseek-v4.1-flash"
+          "gufo/qwen4-35b-a3b"
           "embed/embeddinggemma-2"
         ];
       }

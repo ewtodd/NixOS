@@ -62,11 +62,6 @@
       url = "github:gufo-org/gufo";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # DeepSeek-V4.1-Flash as a gufo source extension, compiled into the `gufo` pinned above.
-    ds41-gufo-extension = {
-      url = "github:franzmoca/ds41-gufo-extension";
-      inputs.gufo.follows = "gufo";
-    };
     maitred = {
       url = "github:ewtodd/maitred";
       inputs.nixpkgs.follows = "nixpkgs";

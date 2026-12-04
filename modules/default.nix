@@ -593,19 +593,16 @@ with lib;
         lanExpose = mkEnableOption "expose the gufo-strix server on the LAN (bind 0.0.0.0 + open the firewall to llmServerClients)";
         model = mkOption {
           type = types.str;
-          example = "/scratch/models/gufo/qwen3.8-flash-next/Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf";
+          example = "/scratch/models/gufo/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
           description = "Absolute path to the main GGUF (first shard for split models).";
         };
-        mtpModel = mkOption {
-          type = types.nullOr types.str;
-          default = null;
-          example = "/scratch/models/gufo/qwen3.8-flash-next/mtp-Qwen3.8-Flash-Next-shared-Q8_0.gguf";
-          description = "MTP draft sidecar (--speculative mtp). Null disables speculative decoding.";
-        };
+        mtp = mkEnableOption ''
+          MTP speculative decoding (--speculative mtp) with the MTP head in the model's own weights (blk.40 of
+          Qwen4-35B-A3B), which gufo's guide recommends over the separate Q8_0 head: 82 against 76 tok/s'';
         mmproj = mkOption {
           type = types.nullOr types.str;
           default = null;
-          example = "/scratch/models/gufo/qwen3.8-flash-next/mmproj-BF16.gguf";
+          example = "/scratch/models/gufo/qwen4-35b-a3b/mmproj-BF16.gguf";
           description = "Vision projector GGUF (--mmproj). Null serves text only.";
         };
         releaseGpuPagePool = mkOption {
@@ -619,7 +616,7 @@ with lib;
         };
         alias = mkOption {
           type = types.str;
-          default = "qwen3.8-flash-next";
+          default = "qwen4-35b-a3b";
           description = "Model name reported on /v1/models (--served-model-name).";
         };
         port = mkOption {
@@ -630,36 +627,34 @@ with lib;
           type = types.ints.positive;
           default = 3;
           description = ''
-            Preallocated GPU request sessions (--sessions). Each session reserves its
-            full context up front; a 128 GiB Strix Halo fits three MTP sessions at
-            262144 or four AR sessions.
+            Request sessions served at once (--sessions). On the Strix Halo
+            gufo maps a session's K/V only as the session writes it, and
+            sessions that cannot all hold a full context at once share that
+            memory (gufo #715): it refuses to start only when their fixed
+            state plus one full-context session does not fit.
           '';
         };
         context = mkOption {
           type = types.ints.positive;
-          default = 262144;
+          default = 1048576;
           description = ''
-            Context tokens per session (--context). Flash-Next's native
-            context is 262144; above it the module passes gufo's
-            --enable-yarn flag (gufo PR #350, now upstream), which applies
-            static YaRN with factor = context / 262144 to every request,
-            including short ones. The engine refuses to start above the
-            native context without it, and rejects it at or below. State
-            grows about 27.5 KiB per context token per MTP session, so plan
-            against the 128 GiB unified memory together
-            with {option}`sessions`.
+            Context tokens per session (--context), by default
+            Qwen4-35B-A3B's native 1048576 (its GGUF's context_length).
+            Above that the module passes gufo's --enable-yarn, which the
+            engine requires there and rejects at or below. A full session
+            holds about 22.7 KiB of K/V per token with MTP (10 attention
+            layers and the MTP block): ~22.7 GiB at 1048576.
           '';
         };
         yarn = mkOption {
           type = types.nullOr types.bool;
           default = null;
           description = ''
-            Expect static YaRN rope scaling (gufo's --enable-yarn, PR #350,
-            now upstream) to be active. Null accepts whatever follows from
-            {option}`context` (on exactly above the native 262144);
-            true or false additionally fails evaluation when
-            {option}`context` disagrees, catching an unintended silent
-            rope-scale change in review.
+            Expect static YaRN rope scaling (gufo's --enable-yarn) to be
+            active. Null accepts whatever follows from {option}`context`
+            (on exactly above the native 1048576); true or false
+            additionally fails evaluation when {option}`context` disagrees,
+            catching an unintended silent rope-scale change in review.
           '';
         };
         diskCacheDir = mkOption {
@@ -679,8 +674,7 @@ with lib;
           description = ''
             Retained disk-cache byte budget (--cache-disk-bytes). Null
             keeps the engine's 8 GiB default, which is smaller than one
-            full snapshot at extended contexts (~27.5 KiB per context
-            token per session: ~14 GiB at 524288).
+            full snapshot at long contexts (~22.7 GiB at 1048576).
           '';
         };
         cacheRamBytes = mkOption {
@@ -722,11 +716,6 @@ with lib;
           default = null;
           description = "Reasoning mode (--think). Null keeps the model default.";
         };
-        draftTokens = mkOption {
-          type = types.ints.positive;
-          default = 7;
-          description = "Maximum speculative MTP draft tokens evaluated per step (--draft-tokens).";
-        };
         user = mkOption {
           type = types.str;
           default = "son-of-anton";
@@ -747,63 +736,6 @@ with lib;
         extraFlags = mkOption {
           type = types.listOf types.str;
           default = [ ];
-        };
-        deepseek = {
-          enable = mkEnableOption ''
-            a second server for the same iGPU: DeepSeek-V4.1-Flash through franzmoca's ds41-gufo-extension
-            (gufo-deepseek.service, which conflicts with gufo-strix.service), with DSpark drafting and the
-            routed experts streamed from the SSD through a bounded cache'';
-          model = mkOption {
-            type = types.str;
-            example = "/scratch/models/dsv41-flash-1017-gsq-rco-gguf/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ1_M-00001-of-00006.gguf";
-            description = ''
-              First shard of the backbone; gufo opens the other shards. The last shard is the Engram table (for
-              ISTA's builds, a link to their separate Engram file named as that shard).
-            '';
-          };
-          dsparkModel = mkOption {
-            type = types.str;
-            example = "/scratch/models/dsv41-flash-1017-gsq-rco-gguf/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf";
-            description = "DSpark drafter GGUF (--dspark-model).";
-          };
-          mmproj = mkOption {
-            type = types.nullOr types.str;
-            default = null;
-            description = "Vision projector GGUF (--mmproj). Null serves text only.";
-          };
-          expertCacheBytes = mkOption {
-            type = types.ints.positive;
-            description = ''
-              Streamed expert cache (--expert-cache-bytes). No default on purpose: gufo's automatic size
-              follows the memory free at start, and with the page pool holding memory it picked 4.8 GiB
-              (225-278 tok/s prefill, 4-6 tok/s decode). The backbone's experts are about 107 GiB; the
-              built-in ranking caches the most used first, so a smaller cache costs little (80 GiB against
-              96: about 5% of prefill and 7% of decode) and leaves the rest of the RAM to what runs beside it.
-            '';
-          };
-          alias = mkOption {
-            type = types.str;
-            default = "deepseek-v4.1-flash";
-            description = "Model name reported on /v1/models (--served-model-name).";
-          };
-          port = mkOption {
-            type = types.port;
-            default = 8051;
-          };
-          sessions = mkOption {
-            type = types.ints.positive;
-            default = 1;
-            description = "Preallocated GPU request sessions (--sessions).";
-          };
-          context = mkOption {
-            type = types.ints.positive;
-            default = 1048576;
-            description = "Context tokens per session (--context), by default the model's native context. It costs a little memory, not speed.";
-          };
-          extraFlags = mkOption {
-            type = types.listOf types.str;
-            default = [ ];
-          };
         };
       };
       services.radiance = {
@@ -966,14 +898,13 @@ with lib;
         enable = mkEnableOption ''
           the `llm-mode <mode>|status` switch between the model sets sharing a host's GPUs, with no
           redeploy: on son-of-anton each services.unholy instance (all three GPUs) is a mode of its own
-          name, `qwen` the Qwen pair (services.radiance on the R9700s + services.gufoStrix on the iGPU),
-          `dual` services.radiance beside services.gufoStrix.deepseek, and each services.radiance variant a
-          mode of its own name beside services.gufoStrix; on fiona each eklow instance (the A770M) is a mode
-          of its own name'';
+          name, `qwen` the Qwen pair (services.radiance on the R9700s + services.gufoStrix on the iGPU)
+          and each services.radiance variant a mode of its own name beside services.gufoStrix; on fiona
+          each eklow instance (the A770M) is a mode of its own name'';
         default = mkOption {
           type = types.str;
           default = "ds4";
-          description = "Mode started at boot until `llm-mode` has recorded a choice: an unholy instance, `qwen`, `dual`, a radiance variant or an eklow instance.";
+          description = "Mode started at boot until `llm-mode` has recorded a choice: an unholy instance, `qwen`, a radiance variant or an eklow instance.";
         };
         managers = mkOption {
           type = types.listOf types.str;

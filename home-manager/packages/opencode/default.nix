@@ -383,12 +383,13 @@ in
                 output = [ "text" ];
               };
             };
-            # llm-mode dual: gufo with the ds41 extension on the iGPU, beside the 27B; efforts none, low, high, max.
-            "deepseek-v4.1-flash" = {
-              name = "DeepSeek-V4.1-Flash";
+            # gufo on the Strix Halo iGPU beside the 27B: Qwen 4 35B-A3B at its native 1M context, thinking off, low,
+            # high (its default) or xhigh. Full id: eklow serves the same bare name.
+            "gufo/qwen4-35b-a3b" = {
+              name = "Qwen 4 35B-A3B (gufo)";
               variants = {
-                max = {
-                  reasoningEffort = "max";
+                xhigh = {
+                  reasoningEffort = "xhigh";
                 };
                 high = {
                   reasoningEffort = "high";
@@ -402,35 +403,6 @@ in
               };
               limit = {
                 context = 1048576;
-                output = 65536;
-              };
-              modalities = {
-                input = [
-                  "text"
-                  "image"
-                ];
-                output = [ "text" ];
-              };
-            };
-            # gufo on the Strix Halo iGPU; same effort vocabulary (its template's).
-            "qwen3.8-flash-next" = {
-              name = "Qwen3.8-Flash-Next";
-              variants = {
-                xhigh = {
-                  reasoningEffort = "xhigh";
-                };
-                medium = {
-                  reasoningEffort = "medium";
-                };
-                low = {
-                  reasoningEffort = "low";
-                };
-                none = {
-                  reasoningEffort = "none";
-                };
-              };
-              limit = {
-                context = 262144;
                 output = 65536;
               };
               modalities = {

@@ -411,7 +411,7 @@ in
           models = {
             # The description is what fiona reads when she picks a worker's model (relay send's model).
             "auto".description =
-              "maitred picks; outside qwen and dual mode it is the other model listed, except that it can fall back to eklow if that one goes down";
+              "maitred picks; outside qwen mode it is the other model listed, except that it can fall back to eklow if that one goes down";
             # DSV4 efforts: none (chat mode), low, high (its default when thinking), max.
             "unholy/dsv4-flash" = {
               reasoning_effort = "high";
@@ -450,23 +450,13 @@ in
                 "xhigh"
               ];
             };
-            # gufo with the ds41 extension on the Strix Halo iGPU, beside the 27B in llm-mode dual: DSV4's efforts.
-            "gufo/deepseek-v4.1-flash" = {
+            # gufo on the Strix Halo iGPU: Qwen 4 35B-A3B, the same levels as eklow's below.
+            "gufo/qwen4-35b-a3b" = {
               reasoning_effort = "high";
               reasoning_efforts = [
                 "none"
                 "low"
                 "high"
-                "max"
-              ];
-            };
-            # gufo on the Strix Halo iGPU; its template's efforts.
-            "gufo/qwen3.8-flash-next" = {
-              reasoning_effort = "xhigh";
-              reasoning_efforts = [
-                "none"
-                "low"
-                "medium"
                 "xhigh"
               ];
             };
