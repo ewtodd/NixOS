@@ -20,6 +20,24 @@
           enable = true;
         };
 
+        # Nautilus 51, when launched while an instance is already running,
+        # adds a tab to the last window instead of opening a new window, and
+        # the preferences schema has no key for it; --new-window is the only
+        # way out. Wrapping the binary keeps every launch path — app
+        # launcher, xdg-open, udiskie — on fresh windows.
+        nixpkgs.overlays = [
+          (_: prev: {
+            nautilus = prev.symlinkJoin {
+              name = "nautilus";
+              paths = [ prev.nautilus ];
+              nativeBuildInputs = [ prev.makeWrapper ];
+              postBuild = ''
+                wrapProgram $out/bin/nautilus --add-flags "--new-window"
+              '';
+            };
+          })
+        ];
+
         environment.systemPackages = with pkgs; [
           xwayland-satellite
           libnotify
