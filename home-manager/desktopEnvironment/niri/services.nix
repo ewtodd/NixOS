@@ -84,10 +84,20 @@ in
       settings = {
         program_options = {
           tray = "auto";
-          file_manager = "${pkgs.nautilus}/bin/nautilus";
+          file_manager = "${pkgs.nautilus}/bin/nautilus --new-window";
         };
       };
     };
+    # Noctalia (like GIO) hands a launch of a DBusActivatable app that is
+    # already running to it over D-Bus (Activate), and Nautilus answers that
+    # by reusing its last window, adding a tab. Without the key, every launch
+    # runs Exec, which is already `nautilus --new-window`.
+    xdg.dataFile."applications/org.gnome.Nautilus.desktop".source =
+      pkgs.runCommand "org.gnome.Nautilus.desktop" { }
+        ''
+          sed '/^DBusActivatable=/d' \
+            ${pkgs.nautilus}/share/applications/org.gnome.Nautilus.desktop > $out
+        '';
     services.gnome-keyring.enable = true;
     systemd.user.services.lisgd = lib.mkIf (osConfig.systemOptions.hardware.twoinone.enable) {
       Unit = {
