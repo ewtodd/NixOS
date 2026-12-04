@@ -4,6 +4,22 @@
   config,
   ...
 }:
+let
+  # Nautilus 51, when launched while an instance is already running, adds a
+  # tab to the last window instead of opening a new window, and the
+  # preferences schema has no key for it; --new-window is the only way out.
+  # Wrap only the copy that lands on PATH. Overriding pkgs.nautilus itself
+  # with a symlinkJoin would drop its dev output, which file-roller and
+  # nautilus-python build against (libnautilus-extension-4.pc).
+  nautilus-new-window = pkgs.symlinkJoin {
+    name = "nautilus";
+    paths = [ pkgs.nautilus ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/nautilus --add-flags "--new-window"
+    '';
+  };
+in
 {
   config =
     lib.mkIf
@@ -20,29 +36,11 @@
           enable = true;
         };
 
-        # Nautilus 51, when launched while an instance is already running,
-        # adds a tab to the last window instead of opening a new window, and
-        # the preferences schema has no key for it; --new-window is the only
-        # way out. Wrapping the binary keeps every launch path — app
-        # launcher, xdg-open, udiskie — on fresh windows.
-        nixpkgs.overlays = [
-          (_: prev: {
-            nautilus = prev.symlinkJoin {
-              name = "nautilus";
-              paths = [ prev.nautilus ];
-              nativeBuildInputs = [ prev.makeWrapper ];
-              postBuild = ''
-                wrapProgram $out/bin/nautilus --add-flags "--new-window"
-              '';
-            };
-          })
-        ];
-
         environment.systemPackages = with pkgs; [
           xwayland-satellite
           libnotify
           pix
-          nautilus
+          nautilus-new-window
           file-roller
           glib
           gnome-themes-extra
