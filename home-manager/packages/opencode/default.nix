@@ -441,11 +441,14 @@ in
                 output = [ "text" ];
               };
             };
-            # eklow on fiona's A770M, two slots of 64k: Inkling 2 Mini, thinking effort none to max (high is its default).
-            # Full id, as maitred lists it. Text only until eklow ports its vision.
-            "eklow/inkling-2-mini" = {
-              name = "Inkling 2 Mini";
+            # eklow on fiona's A770M, two slots of up to 256k sharing one K/V pool of 300k: Qwen 4 35B-A3B, thinking off,
+            # low, high (its default) or xhigh. Full id, as maitred lists it.
+            "eklow/qwen4-35b-a3b" = {
+              name = "Qwen 4 35B-A3B";
               variants = {
+                xhigh = {
+                  reasoningEffort = "xhigh";
+                };
                 high = {
                   reasoningEffort = "high";
                 };
@@ -457,11 +460,14 @@ in
                 };
               };
               limit = {
-                context = 65536;
-                output = 16384;
+                context = 262144;
+                output = 32768;
               };
               modalities = {
-                input = [ "text" ];
+                input = [
+                  "text"
+                  "image"
+                ];
                 output = [ "text" ];
               };
             };

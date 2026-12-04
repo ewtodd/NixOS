@@ -6,12 +6,12 @@
   ...
 }:
 
-# eklow (github.com/ewtodd/eklow, ~/Software/eklow) on the Arc A770M: one engine serving fiona's chat model, Thinking
-# Machines' Inkling 2 Mini (`inkling`, eklow-inkling.service, an `llm-mode` of its name in modules/services/llm-mode), on
-# the port maitred's eklow upstream names (8081), and beside it EmbeddingGemma 2 (embed's port, 8082) and Qwen3-Reranker
-# (8085). NVIDIA's Nemotron-3.5-Bolt-E4B was fiona's model from 2026-11-10
-# until the owner stopped it on 2026-11-24; Sage-A1.5 (Qwen3.6-35B-A3B) before it, until 2026-11-11. The service is eklow's own NixOS module; this sets the models,
-# the house's window and exposure.
+# eklow (github.com/ewtodd/eklow, ~/Software/eklow) on the Arc A770M: one engine serving fiona's chat model, Qwen 4
+# 35B-A3B (`qwen4`, eklow-qwen4.service, an `llm-mode` of its name in modules/services/llm-mode), on the port maitred's
+# eklow upstream names (8081), and beside it EmbeddingGemma 2 (embed's port, 8082) and Qwen3-Reranker (8085). Thinking
+# Machines' Inkling 2 Mini was fiona's model from 2026-11-25 until the owner stopped it for Qwen 4's port on 2026-12-03;
+# NVIDIA's Nemotron-3.5-Bolt-E4B before it, from 2026-11-10; Sage-A1.5 (Qwen3.6-35B-A3B) before that, until 2026-11-11.
+# The service is eklow's own NixOS module; this sets the models, the house's window and exposure.
 let
   cfg = config.systemOptions.services.eklow;
   eklowPkgs = inputs.eklow.packages.${pkgs.stdenv.hostPlatform.system};
@@ -33,34 +33,35 @@ in
         sha256 = "c4a8a52691ecef40618438928bdf9e68379b854e24166f292592353db0aab64f";
       };
 
-      instances.inkling = {
-        # Unsloth's UD-Q4_K_M (eklow nix/models.nix), the file fiona's sandboxed replay scored 110 of 126 on llama.cpp
-        # (Bolt: 16 of 48); through eklow 40 of 41 where llama.cpp passed 41 of 42 on the same moments (eklow DECISIONS
-        # 2026-11-24, "Inkling M4"). 15.5 GiB: the experts the card has no room for run on fiona's CPU, chosen by the
-        # routing profile the package ships. At 12k through the server: decode ~24 tok/s, prefill ~1,350 tok/s, on Level
-        # Zero's v2 adapter, which eklow-server picks for Inkling (eklow DECISIONS 2026-11-26).
-        model = eklowPkgs.inkling-2-mini;
-        # Its vision tower, for image_url parts (eklow DECISIONS 2026-11-25, "Inkling M5"): its weights stay in host
-        # memory and it runs in the engine's idle step buffers, so the experts keep the card; images of up to 1,024
-        # tokens (~1,280 x 1,280 pixels), larger ones resized down.
-        mmproj = eklowPkgs.inkling-2-mini-mmproj;
-        # Inco's DFlash 2 draft (eklow DECISIONS 2026-11-26, "Inkling M6"), lossless: through the server ~1.4-1.8x decode at
-        # temperature 1 and ~1.5x greedy, in blocks of 6; a request sends "speculative": false to decode plain. Its 714 MiB of
-        # the card would hold experts: plain decode is ~5% slower beside it.
-        draft = eklowPkgs.inkling-2-mini-dflash2;
-        alias = "inkling-2-mini";
-        expertProfile = "${eklowPkgs.default}/share/eklow/inkling-2-mini-experts.json";
+      instances.qwen4 = {
+        # Unsloth's UD-Q4_K_M (eklow nix/models.nix: both shards; the second is the n-gram embedding table, read from the
+        # NVMe as needed), the file fiona's sandboxed replay scored 109 of 126 on llama.cpp at its default effort, high
+        # (Inkling 110, Qwen3.8-27B 122; xhigh 102). Through eklow with images and the MTP draft on: 44 of 48 on the replay's
+        # first set, no failed request (eklow DECISIONS 2026-12-04, "the functional sign-off"). The experts the card has no
+        # room for run on fiona's CPU, chosen by the routing profile of real conversations the package ships.
+        model = "${eklowPkgs.qwen4-35b-a3b}/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf";
+        # Its vision tower (F16), for image_url parts: images of up to 1,024 tokens, larger ones resized down.
+        mmproj = eklowPkgs.qwen4-35b-a3b-mmproj;
+        # Its own MTP head as a lossless draft, one token a verify (~1.9 tokens a verify on house replies, decode ~1.4-1.5x;
+        # eklow DECISIONS 2026-12-04, "Qwen 4 Q6"); a request sends "speculative": false to decode plain.
+        mtp = 1;
+        alias = "qwen4-35b-a3b";
+        expertProfile = "${eklowPkgs.default}/share/eklow/qwen4-35b-a3b-experts.json";
         port = 8081;
         slots = 2;
-        contextSize = 65536;
+        # Its sparse attention keeps the K/V in host memory (int8 keys, fp16 values: 4.7 GB pinned at 300,000 positions),
+        # with the blocks it picks cached on the card. The two slots, up to 262,144 positions each, share the pool: when a
+        # conversation needs room, snapshots and idle slots give theirs up first, then another request still in its prompt
+        # waits, and failing that the other request ends with "length".
+        kvPool = 300000;
       };
 
-      # No end-of-turn checker (vega's System One, until 2026-11-24): unused, and its 1.2 GiB on the card hold ~300 of
-      # Inkling's experts (eklow DECISIONS 2026-11-24: decode +3%, prefill +4%). Its policy stays in secrets/.
+      # No end-of-turn checker (vega's System One, until 2026-11-24): unused, and its 1.2 GiB on the card would hold
+      # several hundred of Qwen 4's experts. Its policy stays in secrets/.
       reranker.model = eklowPkgs.qwen3-reranker;
 
-      # Bolt's disk prefix cache (eklow DECISIONS 2026-11-22): Inkling keeps none (its sliding rings and convolution states
-      # are rewound from checkpoints in host memory), and eklow-server refuses the flag for it. Bolt's pages stay in
+      # Bolt's disk prefix cache (eklow DECISIONS 2026-11-22): Qwen 4 keeps none (its DeltaNet states and K/V are rewound
+      # from snapshots in host memory), and eklow-server refuses the flag for it. Bolt's pages stay in
       # /var/lib/private/eklow-bolt until deleted.
       prefixCache = {
         enable = false;

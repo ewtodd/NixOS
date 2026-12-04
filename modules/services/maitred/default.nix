@@ -119,7 +119,7 @@ let
         timeout_secs = 1800;
         slots = 1;
       };
-      # fiona: llama.cpp serves the title model on the Iris Xe; eklow serves the chat model (Inkling 2 Mini), the
+      # fiona: llama.cpp serves the title model on the Iris Xe; eklow serves the chat model (Qwen 4 35B-A3B), the
       # embeddings and the reranker on the A770M. Another eklow instance, an llm-mode of its own, would get its own
       # port, so that the one up is the one answering.
       llama = {
@@ -201,8 +201,8 @@ let
         ];
       }
       {
-        name = "inkling";
-        label = "Inkling 2 Mini";
+        name = "qwen4";
+        label = "Qwen 4 35B-A3B";
         host = "fiona";
         upstreams = [ "eklow" ];
       }
@@ -214,7 +214,7 @@ let
     # model's normal thinking whichever one "auto" lands on (clamping would give them medium). tier: DeepSeek-V4-Flash,
     # GLM-5.3-Flash, Hy4 flash and DeepSeek-V4.1-Flash (no two of them up at once; V4.1 has one session, so in llm-mode dual "auto"
     # takes the 27B once it is busy), then Qwen3.8-27B, then Flash-Next, which "auto" takes when Radiance is full or
-    # down, then eklow on fiona (Inkling 2 Mini), which is up when son-of-anton is not.
+    # down, then eklow on fiona (Qwen 4 35B-A3B), which is up when son-of-anton is not.
     models = [
       {
         id = "unholy/dsv4-flash";
@@ -341,23 +341,27 @@ let
         tier = 1;
       }
       {
-        # Inkling's template takes a thinking effort level from 0 to 0.99, by these names (none 0, minimal 0.1, low 0.2,
-        # medium 0.7, high 0.9, its default, xhigh and max 0.99).
-        id = "eklow/inkling-2-mini";
+        # Qwen 4's template knows four efforts: off (eklow-server takes "none" for it), low, high (its default) and xhigh;
+        # eklow-server answers the others with a 400. On fiona's replay high scored 109 of 126 and xhigh 102 (more thinking,
+        # longer turns), so high stays the default and max means xhigh. Two slots of up to 262,144 positions share one K/V
+        # pool of 300,000 (modules/services/eklow).
+        id = "eklow/qwen4-35b-a3b";
         upstream = "eklow";
-        upstream_model = "inkling-2-mini";
-        display_name = "Inkling 2 Mini";
-        context_length = 65536;
+        upstream_model = "qwen4-35b-a3b";
+        display_name = "Qwen 4 35B-A3B";
+        context_length = 262144;
         reasoning_efforts = [
           "none"
-          "minimal"
           "low"
-          "medium"
           "high"
           "xhigh"
-          "max"
         ];
         default_reasoning_effort = "high";
+        effort_aliases = {
+          minimal = "low";
+          medium = "high";
+          max = "xhigh";
+        };
         tier = 0;
       }
       {

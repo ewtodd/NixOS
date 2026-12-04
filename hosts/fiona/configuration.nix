@@ -28,11 +28,11 @@ in
       enable = true;
       lanExpose = true;
     };
-    # The A770M holds one chat model, an llm-mode for each eklow instance (`inkling`); the last choice starts at
+    # The A770M holds one chat model, an llm-mode for each eklow instance (`qwen4`); the last choice starts at
     # boot, and `llm-mode pause` frees the card for a window.
     services.llmMode = {
       enable = true;
-      default = "inkling";
+      default = "qwen4";
       managers = [ "fiona" ];
     };
     # Title generation for maitred, on the Iris Xe.

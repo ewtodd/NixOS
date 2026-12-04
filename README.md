@@ -146,8 +146,9 @@ The fleet distributes inference and gateway services across dedicated hosts:
     31B heretic-ara (:8110; int8, refusals removed, 64k context, MTP, vision) and Qwen-Image 2.1
     Turbo (:8120; OpenAI's images API, behind Open WebUI's image generation and edits)
 - **fiona** (Arc A770M 16GB) runs **[eklow](https://github.com/ewtodd/eklow)**, one SYCL engine
-  serving Inkling 2 Mini (:8081, `llm-mode inkling`; fiona's chat model, two 64k slots, and
-  maitred's lowest tier, so "auto" lands there when son-of-anton is off or full), and beside it
+  serving Qwen 4 35B-A3B (:8081, `llm-mode qwen4`; fiona's chat model, two slots sharing a 300k
+  K/V pool in host memory, images and an MTP draft, and maitred's lowest tier, so "auto" lands
+  there when son-of-anton is off or full), and beside it
   EmbeddingGemma 2 (:8082, son-of-anton's memory RAG and Open WebUI) and Qwen3-Reranker (:8085).
   llama.cpp on the Iris Xe iGPU serves Little-Titles Q8_0 (:8080, title generation for the
   son-of-anton accounts and Open WebUI)

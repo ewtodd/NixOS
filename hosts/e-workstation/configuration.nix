@@ -371,10 +371,11 @@ in
         # Old model names a stored session or job may still pin: soa-d rewrites them at start and resolves them.
         models.renamed = {
           "unholy/glm53" = "unholy/glm5.3-flash";
-          # Sage left eklow on 2026-11-11 and Bolt on 2026-11-24; a chat or job /model pinned to either follows fiona's
-          # model.
-          "eklow/sage-a1.5" = "eklow/inkling-2-mini";
-          "eklow/nemotron-3.5-bolt-e4b" = "eklow/inkling-2-mini";
+          # Sage left eklow on 2026-11-11, Bolt on 2026-11-24 and Inkling on 2026-12-03; a chat or job /model pinned to any
+          # of them follows fiona's model.
+          "eklow/sage-a1.5" = "eklow/qwen4-35b-a3b";
+          "eklow/nemotron-3.5-bolt-e4b" = "eklow/qwen4-35b-a3b";
+          "eklow/inkling-2-mini" = "eklow/qwen4-35b-a3b";
         };
         security.sensitive_path_exceptions = [ "/etc/nixos/" ];
         memory.rag = {
@@ -399,7 +400,7 @@ in
           rerank_min_score = 0.01;
         };
         # No end-of-turn checker since 2026-11-24 (the owner's decision): eklow on fiona stopped serving vega's System
-        # One, whose card memory now holds Inkling's experts. Its fitted policy stays in secrets/eklow-checker-*.age.
+        # One, whose card memory now holds the chat model's experts. Its fitted policy stays in secrets/eklow-checker-*.age.
         custom_providers.custom = {
           base_url = "http://${aiFront}:4002/v1";
           key_env = "MAITRED_KEY_SOA";
@@ -469,18 +470,15 @@ in
                 "xhigh"
               ];
             };
-            # eklow on fiona's A770M: Inkling 2 Mini, thinking effort none to max (its template's levels; high is its
-            # default); images too, since eklow's M5.
-            "eklow/inkling-2-mini" = {
+            # eklow on fiona's A770M: Qwen 4 35B-A3B, thinking off, low, high (its default) or xhigh (its template's
+            # levels; maitred maps minimal, medium and max onto them); images too.
+            "eklow/qwen4-35b-a3b" = {
               reasoning_effort = "high";
               reasoning_efforts = [
                 "none"
-                "minimal"
                 "low"
-                "medium"
                 "high"
                 "xhigh"
-                "max"
               ];
               prefill_only = true;
             };
