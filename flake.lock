@@ -267,11 +267,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1796393108,
-        "narHash": "sha256-zhQ3C8MnemkUkUtZ9SsyBlfxhBB7PPi64nYrYfIgF3Y=",
+        "lastModified": 1796427433,
+        "narHash": "sha256-I19PzVdRIKHOc//RkhOiWbIxbNBpNoisGmztwgwO0FM=",
         "owner": "ewtodd",
         "repo": "eklow",
-        "rev": "80e10eaf87b42f4039124734f75b3ae935c5d070",
+        "rev": "b41e708e75acb6a4f36cf42517ad9fd9fdc41797",
         "type": "github"
       },
       "original": {
