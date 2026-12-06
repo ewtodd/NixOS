@@ -3,6 +3,7 @@
   imports = [
     ../packages/fastfetch
     ../packages/nixvim
+    ../packages/pillbox
   ];
 
   scheme = "${pkgs.base16-schemes}/share/themes/dracula.yaml";
@@ -20,11 +21,6 @@
     initExtra = ''
       fastfetch
     '';
-  };
-
-  programs.starship = {
-    enable = true;
-    enableBashIntegration = true;
   };
 
   programs.btop = {

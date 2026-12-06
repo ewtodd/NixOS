@@ -1180,6 +1180,26 @@
         "type": "github"
       }
     },
+    "pillbox": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796598869,
+        "narHash": "sha256-5tbcPE/VPlVfZrBl0nhDW0rQaY2Agv5AVXBmWmiLt1k=",
+        "owner": "ewtodd",
+        "repo": "pillbox",
+        "rev": "f088c3278184a5a3065aade2baf5006223db7936",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ewtodd",
+        "repo": "pillbox",
+        "type": "github"
+      }
+    },
     "radiance-nix": {
       "inputs": {
         "nixpkgs": [
@@ -1259,6 +1279,7 @@
         "nix-minecraft": "nix-minecraft",
         "nixpkgs": "nixpkgs_9",
         "nixvim": "nixvim",
+        "pillbox": "pillbox",
         "radiance-nix": "radiance-nix",
         "remarkable": "remarkable",
         "son-of-anton": "son-of-anton",

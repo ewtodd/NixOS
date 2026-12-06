@@ -25,6 +25,10 @@
     lifer = {
       url = "github:ewtodd/lifer";
     };
+    pillbox = {
+      url = "github:ewtodd/pillbox";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     website = {
       url = "github:ewtodd/website";
       inputs.nixpkgs.follows = "nixpkgs";

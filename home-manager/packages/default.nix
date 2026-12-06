@@ -38,6 +38,7 @@ in
     ./llmtop
     ./nixvim
     ./opencode
+    ./pillbox
     ./shell
     ./son-of-anton
     ./zathura

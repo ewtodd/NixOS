@@ -224,12 +224,4 @@ in
       };
     };
   };
-
-  programs.starship = {
-    enable = true;
-    enableBashIntegration = true;
-  };
-  programs.bash.bashrcExtra = ''
-    export STARSHIP_LOG=error
-  '';
 }
