@@ -68,7 +68,9 @@ in
         };
 
         environment = {
-          HIP_VISIBLE_DEVICES = cfg.devices;
+          # ROCr's mask, not HIP's: Radiance's backend initializes HSA, which opens every GPU agent HIP_VISIBLE_DEVICES
+          # leaves visible to it (a context on the iGPU beside gufo); HIP's ordinals then count only these.
+          ROCR_VISIBLE_DEVICES = cfg.devices;
           # What Radiance's container image sets: the HIP runtime's defaults cap one allocation, and the
           # heap, below what the placement plan hands out (docs/DOCKER.md).
           GPU_MAX_ALLOC_PERCENT = "100";

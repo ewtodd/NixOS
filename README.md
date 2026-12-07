@@ -139,7 +139,7 @@ The fleet distributes inference and gateway services across dedicated hosts:
     [radiance-nix](https://github.com/ewtodd/radiance-nix) against the TheRock ROCm 10.1 SDK unholy
     pins. Beside it **[gufo](https://github.com/gufo-org/gufo)** (:8051): DeepSeek-V4.1-Flash
     (Unsloth UD-IQ2_XXS) on the Strix Halo iGPU, its routed experts streamed from the NVMe through a
-    86 GiB cache, DSpark drafts, eight sessions at 1M context
+    80 GiB cache, DSpark drafts, two sessions at 1M context
   - **heretic**, **image** — Radiance on the R9700s beside gufo's Qwen4-35B-A3B on the iGPU (:8050;
     Unsloth UD-Q4_K_XL with RadixArk's DFlash2 drafter and the vision projector, four sessions at
     the native 1M context sharing demand-mapped K/V): Gemma 4 31B heretic-ara (:8110; int8, refusals

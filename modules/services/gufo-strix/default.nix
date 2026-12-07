@@ -44,6 +44,9 @@ let
       "--expert-cache-bytes ${toString deepseek.expertCacheBytes}"
     ]
     ++ lib.optionals (deepseek.mmproj != null) [ "--mmproj ${deepseek.mmproj}" ]
+    ++ lib.optionals (deepseek.cacheRamBytes != null) [
+      "--cache-ram-bytes ${toString deepseek.cacheRamBytes}"
+    ]
     ++ lib.optionals cfg.logProgress [ "--log-progress" ]
     ++ deepseek.extraFlags;
 

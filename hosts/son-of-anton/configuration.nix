@@ -72,8 +72,10 @@ in
       instances = {
         # Qwen 4 35B-A3B (StillDeadcode/qwen4-35b-a3b-iq8r-rtn): rotated int8 trunk and experts, RadixArk's DFlash2
         # drafter merged in, vision. In llm-mode dual it runs beside gufo's DeepSeek-V4.1-Flash, which streams its
-        # experts through most of the RAM, so this pins next to none: the 19 GiB PLE n-gram table is read from the
-        # container, the token embedding stays on the cards and the checkpoints go to /work.
+        # experts through most of the RAM, so it pins little: the 19 GiB PLE n-gram table is read from the
+        # container, the token embedding stays on the cards and the checkpoints go to /work. One 1M-token bf16
+        # sequence (11.2 GiB of K/V a card) leaves the experts 14.0 of their 15.3 GiB a card; the host pool holds
+        # the rest, which would otherwise be read from the NVMe as needed.
         qwen4 = {
           model = "/scratch/models/rad/qwen4-35b-a3b-iq8r-df2/qwen4-35b-a3b-iq8r-df2.rad";
           servedModelName = "qwen4-35b-a3b";
@@ -83,6 +85,7 @@ in
             max-num-seqs = 8;
             kv-cache-dtype = "bf16";
             ngram-placement = "disk";
+            host-pool-mib = 3072;
             embedding-placement = "vram";
             checkpoint-slots = 64;
             checkpoint-dir = "/work/radiance-checkpoints/qwen4";
@@ -137,11 +140,13 @@ in
         # Lucebox's, gufo's recommended drafter: same acceptance as Unsloth's Q8_0, 2.7 GiB smaller.
         dsparkModel = "/scratch/models/dsv41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf";
         mmproj = "/scratch/models/dsv41-flash-1017/mmproj-BF16.gguf";
-        # A full 1M-token session holds ~1 GiB (gufo measured a 128 MB checkpoint at 130k tokens with DSpark), so
-        # eight, maitred's slots, fit where one did with 92 GiB of cache: 3-5 GiB of RAM was left free beside a
-        # Radiance that pins next to none. 86 GiB holds about 59% of the 146 GiB of experts, most used first.
-        sessions = 8;
-        expertCacheBytes = 86 * 1024 * 1024 * 1024;
+        # Eight sessions with an 86 GiB cache and the automatic prompt cache (half the free RAM, 9.5 GB) left
+        # 2.7 GiB free (2026-12-07), and Radiance, which pins its host pool and wants 4 GiB free, would not start.
+        # Two sessions, a 4 GiB prompt cache and an 80 GiB expert cache (~55% of the 146 GiB, most used first)
+        # leave it ~12 GiB.
+        sessions = 2;
+        cacheRamBytes = 4 * 1024 * 1024 * 1024;
+        expertCacheBytes = 80 * 1024 * 1024 * 1024;
       };
     };
     services.llmMode = {

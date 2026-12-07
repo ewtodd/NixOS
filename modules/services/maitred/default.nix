@@ -110,7 +110,7 @@ let
         base_url = "http://${sonOfAnton}:8051/v1";
         timeout_secs = 3600;
         idle_timeout_secs = 3600;
-        slots = 8;
+        slots = 2;
       };
       # fiona: llama.cpp serves the title model on the Iris Xe; eklow serves the chat model (Qwen 4 35B-A3B), the
       # embeddings and the reranker on the A770M. Another eklow instance, an llm-mode of its own, would get its own

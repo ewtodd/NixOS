@@ -806,6 +806,14 @@ with lib;
             default = 1;
             description = "Request sessions served at once (--sessions).";
           };
+          cacheRamBytes = mkOption {
+            type = types.nullOr types.ints.positive;
+            default = null;
+            description = ''
+              Retained RAM prompt-cache budget (--cache-ram-bytes). Null keeps gufo's automatic budget, half the
+              RAM free when it starts, which takes what a server started beside it needs.
+            '';
+          };
           context = mkOption {
             type = types.ints.positive;
             default = 1048576;
@@ -823,7 +831,7 @@ with lib;
         devices = mkOption {
           type = types.str;
           default = "0,1";
-          description = "HIP_VISIBLE_DEVICES: the two R9700s (the iGPU is gufo's).";
+          description = "ROCR_VISIBLE_DEVICES: the two R9700s (the iGPU is gufo's).";
         };
         user = mkOption {
           type = types.str;
