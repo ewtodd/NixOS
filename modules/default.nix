@@ -590,7 +590,7 @@ with lib;
       };
       services.gufoStrix = {
         enable = mkEnableOption "gufo Strix Halo inference server on the gfx1151 iGPU";
-        lanExpose = mkEnableOption "expose the gufo-strix server on the LAN (bind 0.0.0.0 + open the firewall to llmServerClients)";
+        lanExpose = mkEnableOption "expose the gufo servers on the LAN (bind 0.0.0.0 + open the firewall to llmServerClients)";
         model = mkOption {
           type = types.str;
           example = "/scratch/models/gufo/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
@@ -762,105 +762,64 @@ with lib;
           type = types.listOf types.str;
           default = [ ];
         };
+        deepseek = {
+          enable = mkEnableOption ''
+            a second server for the same iGPU: DeepSeek-V4.1-Flash (gufo-deepseek.service, which conflicts with
+            gufo-qwen4.service), with DSpark drafting and the routed experts streamed from the SSD through a
+            bounded cache'';
+          model = mkOption {
+            type = types.str;
+            example = "/scratch/models/dsv41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf";
+            description = "First shard of the backbone; gufo opens the other shards. The last shard is the Engram table.";
+          };
+          dsparkModel = mkOption {
+            type = types.str;
+            example = "/scratch/models/dsv41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf";
+            description = "DSpark drafter GGUF (--dspark-model).";
+          };
+          mmproj = mkOption {
+            type = types.nullOr types.str;
+            default = null;
+            description = "Vision projector GGUF (--mmproj). Null serves text only.";
+          };
+          expertCacheBytes = mkOption {
+            type = types.ints.positive;
+            description = ''
+              Streamed expert cache (--expert-cache-bytes). No default on purpose: gufo's automatic size
+              follows the memory free at start, and with the page pool holding memory it picked 4.8 GiB
+              (225-278 tok/s prefill, 4-6 tok/s decode). The built-in ranking caches the most used experts
+              first, so a smaller cache costs little (80 GiB against 96: about 5% of prefill and 7% of decode)
+              and leaves the rest of the RAM to what runs beside it.
+            '';
+          };
+          alias = mkOption {
+            type = types.str;
+            default = "deepseek-v4.1-flash";
+            description = "Model name reported on /v1/models (--served-model-name).";
+          };
+          port = mkOption {
+            type = types.port;
+            default = 8051;
+          };
+          sessions = mkOption {
+            type = types.ints.positive;
+            default = 1;
+            description = "Request sessions served at once (--sessions).";
+          };
+          context = mkOption {
+            type = types.ints.positive;
+            default = 1048576;
+            description = "Context tokens per session (--context), by default the model's native context.";
+          };
+          extraFlags = mkOption {
+            type = types.listOf types.str;
+            default = [ ];
+          };
+        };
       };
       services.radiance = {
-        enable = mkEnableOption "Radiance inference server (C++/HIP, built from source by radiance-nix) on the R9700s";
-        lanExpose = mkEnableOption "expose Radiance on the LAN (bind 0.0.0.0 + open the firewall to llmServerClients)";
-        model = mkOption {
-          type = types.str;
-          example = "/scratch/models/rad/qwen3.8-27b-fp8/qwen3.8-27b-fp8.rad";
-          description = "A .rad container (rad-convert) or a checkpoint at its own precision.";
-        };
-        servedModelName = mkOption {
-          type = types.str;
-          default = "qwen3.8-27b";
-        };
-        port = mkOption {
-          type = types.port;
-          default = 8100;
-        };
-        tp = mkOption {
-          type = types.ints.positive;
-          default = 2;
-          description = "Tensor-parallel ranks (--tp), one per visible card.";
-        };
-        maxModelLen = mkOption {
-          type = types.ints.positive;
-          default = 262144;
-          description = "Context per request (--max-model-len). Above the container's 262144, pair it with ropeScaling.";
-        };
-        maxNumSeqs = mkOption {
-          type = types.ints.positive;
-          default = 8;
-          description = "Sequences per step (--max-num-seqs); each holds its own delta-net state.";
-        };
-        kvCacheDtype = mkOption {
-          type = types.enum [
-            "bf16"
-            "fp8"
-          ];
-          default = "bf16";
-          description = "KV-cache element type (--kv-cache-dtype).";
-        };
-        numSpeculativeTokens = mkOption {
-          type = types.nullOr types.ints.unsigned;
-          default = null;
-          description = "Draft tokens per step for the container's drafter (--num-speculative-tokens). Null keeps the drafter's own operating point.";
-        };
-        maxNumBatchedTokens = mkOption {
-          type = types.nullOr types.ints.positive;
-          default = null;
-          description = "Tokens per engine step (--max-num-batched-tokens). Null keeps the engine default.";
-        };
-        ropeScaling = mkOption {
-          type = types.nullOr types.str;
-          default = null;
-          example = "yarn:1.34375";
-          description = "Static YaRN over the container's rotary embedding (--rope-scaling yarn:FACTOR[:ORIG]).";
-        };
-        prefixCacheMib = mkOption {
-          type = types.nullOr types.ints.unsigned;
-          default = null;
-          description = ''
-            Host-RAM prefix tier (--prefix-cache-mib): finished
-            conversations' KV copied out of VRAM to pinned host memory, so
-            their VRAM goes to the experts and a return restores instead of
-            re-prefilling. 0 is off and is radiance 1.4.0's default; null
-            leaves the engine default alone. There is no disk tier in the
-            locked radiance (see radiance-nix), so RAM is the only place
-            finished KV can live.
-          '';
-        };
-        checkpointSlots = mkOption {
-          type = types.nullOr types.ints.unsigned;
-          default = null;
-          description = ''
-            Linear-state snapshots held in pinned host memory
-            (--checkpoint-slots). Null keeps `auto`: what the checkpoint
-            policy keeps for a max-model-len session plus one per
-            max-num-seqs, capped at an eighth of host memory. At 352256
-            context that can pin many GiB on top of everything else; 0
-            keeps none (a prefix hit then replays the hybrid's linear
-            layers from zero), N fixes the total.
-          '';
-        };
-        checkpointDir = mkOption {
-          type = types.nullOr types.path;
-          default = null;
-          description = ''
-            Directory of the checkpoint disk tier (--checkpoint-dir): one
-            preallocated file of `diskCheckpoints` slots, O_DIRECT, on a
-            filesystem that is not the NVMe. Setting it builds radiance with
-            radiance-nix's checkpoint-spill patch (not upstream); a snapshot
-            the RAM store would evict is written there first and read back,
-            while its request waits, on a prefix hit. Needs diskCheckpoints.
-          '';
-        };
-        diskCheckpoints = mkOption {
-          type = types.ints.unsigned;
-          default = 0;
-          description = "Slots of the checkpoint disk tier (--disk-checkpoints), 153 MiB each on the Qwen3.8-27B.";
-        };
+        enable = mkEnableOption "Radiance inference servers (C++/HIP, built from source by radiance-nix) on the R9700s";
+        lanExpose = mkEnableOption "expose the Radiance instances on the LAN (bind 0.0.0.0 + open their ports to llmServerClients)";
         devices = mkOption {
           type = types.str;
           default = "0,1";
@@ -870,21 +829,12 @@ with lib;
           type = types.str;
           default = "son-of-anton";
         };
-        extraEnv = mkOption {
-          type = types.attrsOf types.str;
-          default = { };
-          description = "Extra environment for radiance; merged last.";
-        };
-        extraFlags = mkOption {
-          type = types.listOf types.str;
-          default = [ ];
-        };
-        variants = mkOption {
+        instances = mkOption {
           default = { };
           description = ''
-            Other models served on the same cards, each radiance-<name>.service with the package, devices,
-            user and lanExpose above. They conflict with radiance.service and with each other; under
-            services.llmMode each is a mode of its own name beside services.gufoStrix.
+            Models served on the cards, each radiance-<name>.service with a radiance.yaml of its own (Radiance
+            2.x takes its whole configuration from one file). Each needs both cards, so each conflicts with the
+            others; services.llmMode.modes says which one runs beside which iGPU server.
           '';
           type = types.attrsOf (
             types.submodule {
@@ -895,24 +845,29 @@ with lib;
                 };
                 servedModelName = mkOption {
                   type = types.str;
+                  description = "The model's id on /v1/models, its key under models: in the YAML.";
                 };
                 port = mkOption {
                   type = types.port;
                 };
-                tp = mkOption {
-                  type = types.ints.positive;
-                  default = 2;
-                  description = "Tensor-parallel ranks (--tp), one per visible card.";
+                settings = mkOption {
+                  type = types.attrsOf types.anything;
+                  default = { };
+                  description = ''
+                    The model's keys beside model under models.<servedModelName> (tp, max-model-len,
+                    kv-cache-dtype, ...; Radiance's docs/GUIDE.md, or `radiance --help` for all of them).
+                    tp is 2 unless set.
+                  '';
+                };
+                memory = mkOption {
+                  type = types.attrsOf types.anything;
+                  default = { };
+                  description = "The YAML's memory: section (host-mib, host-headroom-mib, gpu-headroom-mib, ...).";
                 };
                 extraEnv = mkOption {
                   type = types.attrsOf types.str;
                   default = { };
                   description = "Extra environment for this server; merged last.";
-                };
-                extraFlags = mkOption {
-                  type = types.listOf types.str;
-                  default = [ ];
-                  description = "Everything after --model/--host/--port/--served-model-name/--tp.";
                 };
               };
             }
@@ -923,13 +878,25 @@ with lib;
         enable = mkEnableOption ''
           the `llm-mode <mode>|status` switch between the model sets sharing a host's GPUs, with no
           redeploy: on son-of-anton each services.unholy instance (all three GPUs) is a mode of its own
-          name, `qwen` the Qwen pair (services.radiance on the R9700s + services.gufoStrix on the iGPU)
-          and each services.radiance variant a mode of its own name beside services.gufoStrix; on fiona
-          each eklow instance (the A770M) is a mode of its own name'';
+          name and each entry of `modes` a Radiance instance on the R9700s beside a gufo server on the
+          iGPU; on fiona each eklow instance (the A770M) is a mode of its own name'';
+        modes = mkOption {
+          type = types.attrsOf (types.listOf types.str);
+          default = { };
+          example = {
+            dual = [
+              "radiance-qwen4.service"
+              "gufo-deepseek.service"
+            ];
+          };
+          description = ''
+            Modes made of named units (one per GPU set), beside the unholy and eklow instances' own. The unholy
+            instances conflict with every unit named here.
+          '';
+        };
         default = mkOption {
           type = types.str;
-          default = "ds4";
-          description = "Mode started at boot until `llm-mode` has recorded a choice: an unholy instance, `qwen`, a radiance variant or an eklow instance.";
+          description = "Mode started at boot until `llm-mode` has recorded a choice: an unholy instance, an entry of `modes` or an eklow instance.";
         };
         managers = mkOption {
           type = types.listOf types.str;

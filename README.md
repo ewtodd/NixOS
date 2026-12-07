@@ -45,9 +45,9 @@ Hosts:
   zfs-metrics, Jellyfin media server (Intel QSV transcoding, LAN only)
 - **tony** - living room kiosk: niri + Firefox kiosk on 4K 30 Hz, landing page of
   stream/site tiles, nightly 04:00 reboot to drop stale cookies
-- **son-of-anton** - LLM inference, one `llm-mode` at a time: DeepSeek-V4-Flash (unholy),
-  Qwen3.8-27B (Radiance) + Qwen4-35B-A3B (gufo), or Radiance serving Gemma 4 31B heretic-ara or
-  Qwen-Image 2.1 Turbo beside Qwen4-35B-A3B
+- **son-of-anton** - LLM inference, one `llm-mode` at a time: Hy4 flash (unholy),
+  Qwen4-35B-A3B (Radiance) + DeepSeek-V4.1-Flash (gufo), or Radiance serving Gemma 4 31B
+  heretic-ara or Qwen-Image 2.1 Turbo beside Qwen4-35B-A3B (gufo)
 - **fiona** - small-model inference on an Arc A770M (16 GB) and its Iris Xe iGPU: eklow for fiona's
   chat model, EmbeddingGemma 2 embeddings and reranking, and
   llama.cpp (Vulkan) for title generation, behind maitred
@@ -132,19 +132,21 @@ This is especially useful for git-versioned packages like niri, quickshell, and 
 ## AI Infrastructure
 The fleet distributes inference and gateway services across dedicated hosts:
 - **son-of-anton** (2x AMD R9700 Pro 32GB + Strix Halo iGPU) serves one mode at a time;
-  `llm-mode ds4|glm|hy4|qwen|heretic|image|status` switches between them without a redeploy:
-  - **ds4** — **unholy** (:8200, github.com/ewtodd/unholy): DeepSeek-V4-Flash across both
-    R9700s and the iGPU, 512k context, a 1.5M-token bf16 KV pool shared by up to 8 requests,
-    DSpark speculative decoding, prefix-cache snapshots
-  - **qwen** — **[Radiance](https://codeberg.org/StillDeadcode/radiance)** (:8100): Qwen3.8-27B
-    FP8 with the DFlash2 drafter, tensor-parallel across the R9700s, 352k context (YaRN), bf16
-    KV; built from source by [radiance-nix](https://github.com/ewtodd/radiance-nix) against the
-    TheRock ROCm 10.1 SDK unholy pins. Beside it **[gufo](https://github.com/gufo-org/gufo)**
-    (:8050): Qwen4-35B-A3B (Unsloth UD-Q4_K_XL) on the Strix Halo iGPU, with RadixArk's DFlash2
-    drafter and the vision projector, four sessions at the native 1M context sharing demand-mapped K/V
-  - **heretic**, **image** — Radiance variants on the R9700s beside gufo's Qwen4-35B-A3B: Gemma 4
-    31B heretic-ara (:8110; int8, refusals removed, 64k context, MTP, vision) and Qwen-Image 2.1
-    Turbo (:8120; OpenAI's images API, behind Open WebUI's image generation and edits)
+  `llm-mode dual|heretic|hy4|image|status` switches between them without a redeploy:
+  - **dual** (the default) — **[Radiance](https://codeberg.org/StillDeadcode/radiance)** 2.6
+    (:8100): Qwen4-35B-A3B (rotated int8, RadixArk's DFlash2 drafter merged in) tensor-parallel
+    across the R9700s, its native 1M context, bf16 KV; built from source by
+    [radiance-nix](https://github.com/ewtodd/radiance-nix) against the TheRock ROCm 10.1 SDK unholy
+    pins. Beside it **[gufo](https://github.com/gufo-org/gufo)** (:8051): DeepSeek-V4.1-Flash
+    (Unsloth UD-IQ2_XXS) on the Strix Halo iGPU, its routed experts streamed from the NVMe through a
+    86 GiB cache, DSpark drafts, eight sessions at 1M context
+  - **heretic**, **image** — Radiance on the R9700s beside gufo's Qwen4-35B-A3B on the iGPU (:8050;
+    Unsloth UD-Q4_K_XL with RadixArk's DFlash2 drafter and the vision projector, four sessions at
+    the native 1M context sharing demand-mapped K/V): Gemma 4 31B heretic-ara (:8110; int8, refusals
+    removed, 64k context, MTP, vision) and Qwen-Image 2.1 Turbo (:8120; IQ8R, OpenAI's images API,
+    behind Open WebUI's image generation and edits)
+  - **hy4** — **unholy** (:8270, github.com/ewtodd/unholy): Hy4 flash across both R9700s and the
+    iGPU (hot experts FP8 on the cards, cold ones NVFP4 on the iGPU), 1M context, DFly2 drafts
 - **fiona** (Arc A770M 16GB) runs **[eklow](https://github.com/ewtodd/eklow)**, one SYCL engine
   serving Qwen 4 35B-A3B (:8081, `llm-mode qwen4`; fiona's chat model, two slots sharing a 300k
   K/V pool in host memory, images and an MTP draft, and maitred's lowest tier, so "auto" lands

@@ -18,8 +18,8 @@ let
   gatewayBase = "https://llm.ethanwtodd.com/v1";
   gatewayKeyEnv = "MAITRED_KEY_SOA";
   gatewayModels = {
-    # DSV4 efforts: none (chat mode), low, high (its default when thinking), max.
-    "dsv4-flash" = {
+    # DeepSeek-V4.1-Flash (llm-mode dual): thinking off, low, high (its default) or max.
+    "gufo/deepseek-v4.1-flash" = {
       reasoning_effort = "high";
       reasoning_efforts = [
         "none"

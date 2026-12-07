@@ -5,84 +5,68 @@
   ...
 }:
 
-# Which model set owns a host's GPUs. On son-of-anton: an unholy instance, a mode of its own name (`ds4`:
-# DeepSeek-V4-Flash, `glm`: GLM-5.3-Flash, `hy4`: Hy4 flash, each on both R9700s + the iGPU), `qwen` (Radiance:
-# Qwen3.8-27B on the R9700s, gufo: Qwen4-35B-A3B on the iGPU) or a Radiance variant, a mode of its own
-# name (`heretic`, `image`: that server on the R9700s, gufo's Qwen4-35B-A3B on the iGPU). On fiona: an
-# eklow instance, a mode of its own name (one today, `qwen4`: Qwen 4 35B-A3B on the A770M). The model
+# Which model set owns a host's GPUs. On son-of-anton: an unholy instance, a mode of its own name (`hy4`: Hy4
+# flash on both R9700s + the iGPU), or a mode of services.llmMode.modes, a Radiance instance on the R9700s beside
+# a gufo server on the iGPU (`dual`, `heretic`, `image`). On fiona: an eklow instance, a mode of its own name
+# (one today, `qwen4`: Qwen 4 35B-A3B on the A770M). The model
 # services do not start on their own; `llm-mode-boot` starts the last selected mode (or the default, also when a
 # redeploy has removed or renamed the recorded one) and
 # `llm-mode <mode>` switches at run time, no redeploy. `llm-mode pause` stops them all and keeps the
-# selection until `llm-mode resume` or a reboot. The unholy instances and the Qwen pair also conflict in
-# systemd, as the eklow instances do with each other, so starting one by hand stops the others.
+# selection until `llm-mode resume` or a reboot. The unholy instances and the units of `modes` also conflict
+# in systemd, as the eklow instances do with each other, so starting one by hand stops the others.
 let
   cfg = config.systemOptions.services.llmMode;
   svc = config.systemOptions.services;
 
   hasUnholy = svc.unholy.enable;
-  hasQwenPair = svc.radiance.enable && svc.gufoStrix.enable;
   hasEklow = svc.eklow.enable;
   # eklow's own module (inputs.eklow) declares the instances; modules/services/eklow sets them.
   eklowInstances = config.services.eklow.instances;
 
-  radianceModes = lib.optionalAttrs hasQwenPair (
-    {
-      qwen = [
-        "radiance.service"
-        "gufo-strix.service"
-      ];
-    }
-    // lib.mapAttrs (name: _: [
-      "radiance-${name}.service"
-      "gufo-strix.service"
-    ]) svc.radiance.variants
+  unholyModes = lib.optionalAttrs hasUnholy (
+    lib.mapAttrs (name: _: [ "unholy-${name}.service" ]) svc.unholy.instances
   );
-
-  modes =
-    lib.optionalAttrs hasUnholy (
-      lib.mapAttrs (name: _: [ "unholy-${name}.service" ]) svc.unholy.instances
-    )
-    // radianceModes
-    // lib.optionalAttrs hasEklow (lib.mapAttrs (name: _: [ "eklow-${name}.service" ]) eklowInstances);
+  eklowModes = lib.optionalAttrs hasEklow (
+    lib.mapAttrs (name: _: [ "eklow-${name}.service" ]) eklowInstances
+  );
+  modes = unholyModes // cfg.modes // eklowModes;
+  pairedUnits = lib.unique (lib.concatLists (lib.attrValues cfg.modes));
   allUnits = lib.unique (lib.concatLists (lib.attrValues modes));
   stateFile = "/var/lib/llm-mode/mode";
   pausedFile = "/run/llm-mode/paused";
 
-  # name -> (port, model) for `llm-mode status`.
-  endpoints =
-    lib.optionals hasUnholy (
-      lib.mapAttrsToList (name: inst: {
-        unit = "unholy-${name}.service";
-        inherit (inst) port;
-      }) svc.unholy.instances
+  # unit -> port of every model server this module may start, for `llm-mode status`.
+  ports =
+    lib.optionalAttrs hasUnholy (
+      lib.mapAttrs' (
+        name: inst: lib.nameValuePair "unholy-${name}.service" inst.port
+      ) svc.unholy.instances
     )
-    ++ lib.optionals hasQwenPair [
-      {
-        unit = "radiance.service";
-        port = svc.radiance.port;
-      }
-      {
-        unit = "gufo-strix.service";
-        port = svc.gufoStrix.port;
-      }
-    ]
-    ++ lib.optionals hasQwenPair (
-      lib.mapAttrsToList (name: v: {
-        unit = "radiance-${name}.service";
-        inherit (v) port;
-      }) svc.radiance.variants
+    // lib.optionalAttrs svc.radiance.enable (
+      lib.mapAttrs' (
+        name: inst: lib.nameValuePair "radiance-${name}.service" inst.port
+      ) svc.radiance.instances
     )
-    ++ lib.optionals hasEklow (
-      lib.mapAttrsToList (name: inst: {
-        unit = "eklow-${name}.service";
-        inherit (inst) port;
-      }) eklowInstances
+    // lib.optionalAttrs svc.gufoStrix.enable (
+      {
+        "gufo-qwen4.service" = svc.gufoStrix.port;
+      }
+      // lib.optionalAttrs svc.gufoStrix.deepseek.enable {
+        "gufo-deepseek.service" = svc.gufoStrix.deepseek.port;
+      }
+    )
+    // lib.optionalAttrs hasEklow (
+      lib.mapAttrs' (name: inst: lib.nameValuePair "eklow-${name}.service" inst.port) eklowInstances
     );
+  endpoints = map (unit: {
+    inherit unit;
+    port = ports.${unit};
+  }) (lib.filter (u: ports ? ${u}) allUnits);
 
   # How long a switch takes until the new mode answers, for the CLI's message.
   loadTimes = lib.concatStringsSep ", " (
     lib.optional hasUnholy "unholy ~1-2 min"
-    ++ lib.optional hasQwenPair "radiance/gufo ~2-5 min"
+    ++ lib.optional (cfg.modes != { }) "radiance/gufo ~2-5 min"
     ++ lib.optional hasEklow "eklow ~15-30 s"
   );
 
@@ -175,22 +159,32 @@ in
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = modes != { } && svc.radiance.enable == svc.gufoStrix.enable;
-        message = "services.llmMode switches between model sets (unholy instances, radiance + gufoStrix as one, eklow instances): enable at least one, and the Qwen pair whole.";
+        assertion = modes != { };
+        message = "services.llmMode switches between model sets (unholy instances, services.llmMode.modes, eklow instances): define at least one.";
       }
       {
         assertion =
           let
-            taken = [
-              "qwen"
+            names = lib.attrNames unholyModes ++ lib.attrNames cfg.modes ++ lib.attrNames eklowModes;
+          in
+          lib.allUnique names
+          && lib.all (
+            n:
+            !lib.elem n [
               "pause"
               "resume"
               "status"
             ]
-            ++ lib.attrNames (lib.optionalAttrs hasUnholy svc.unholy.instances);
-          in
-          lib.all (n: !lib.elem n taken) (lib.attrNames svc.radiance.variants);
-        message = "services.radiance.variants: a variant's name is its llm-mode; it cannot be qwen, pause, resume, status or an unholy instance's name.";
+          ) names;
+        message = "services.llmMode: a mode name (an unholy or eklow instance's, or a key of modes) is used twice, or is pause, resume or status.";
+      }
+      {
+        assertion = lib.all (u: config.systemd.services ? ${lib.removeSuffix ".service" u}) pairedUnits;
+        message = "services.llmMode.modes names a unit no service defines: ${
+          lib.concatStringsSep ", " (
+            lib.filter (u: !(config.systemd.services ? ${lib.removeSuffix ".service" u})) pairedUnits
+          )
+        }.";
       }
       {
         assertion = modes ? ${cfg.default};
@@ -208,12 +202,9 @@ in
       (lib.genAttrs (map (lib.removeSuffix ".service") allUnits) (_: {
         wantedBy = lib.mkForce [ ];
       }))
-      (lib.optionalAttrs (hasUnholy && hasQwenPair) (
+      (lib.optionalAttrs (hasUnholy && pairedUnits != [ ]) (
         lib.mapAttrs' (
-          name: _:
-          lib.nameValuePair "unholy-${name}" {
-            conflicts = lib.unique (lib.concatLists (lib.attrValues radianceModes));
-          }
+          name: _: lib.nameValuePair "unholy-${name}" { conflicts = pairedUnits; }
         ) svc.unholy.instances
       ))
       {
