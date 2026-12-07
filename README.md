@@ -140,8 +140,8 @@ The fleet distributes inference and gateway services across dedicated hosts:
     FP8 with the DFlash2 drafter, tensor-parallel across the R9700s, 352k context (YaRN), bf16
     KV; built from source by [radiance-nix](https://github.com/ewtodd/radiance-nix) against the
     TheRock ROCm 10.1 SDK unholy pins. Beside it **[gufo](https://github.com/gufo-org/gufo)**
-    (:8050): Qwen4-35B-A3B (Unsloth UD-Q4_K_XL) on the Strix Halo iGPU, with its built-in MTP
-    head and vision projector, four sessions at the native 1M context sharing demand-mapped K/V
+    (:8050): Qwen4-35B-A3B (Unsloth UD-Q4_K_XL) on the Strix Halo iGPU, with RadixArk's DFlash2
+    drafter and the vision projector, four sessions at the native 1M context sharing demand-mapped K/V
   - **heretic**, **image** — Radiance variants on the R9700s beside gufo's Qwen4-35B-A3B: Gemma 4
     31B heretic-ara (:8110; int8, refusals removed, 64k context, MTP, vision) and Qwen-Image 2.1
     Turbo (:8120; OpenAI's images API, behind Open WebUI's image generation and edits)

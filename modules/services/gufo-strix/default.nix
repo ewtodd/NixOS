@@ -33,7 +33,8 @@ let
   ]
   ++ lib.optionals (cfg.context > nativeContext) [ "--enable-yarn" ]
   ++ lib.optionals (cfg.think != null) [ "--think ${cfg.think}" ]
-  ++ lib.optionals cfg.mtp [ "--speculative mtp" ]
+  ++ lib.optionals (cfg.speculative != null) [ "--speculative ${cfg.speculative}" ]
+  ++ lib.optionals (cfg.speculative == "dflash2") [ "--dflash-model ${cfg.dflashModel}" ]
   ++ lib.optionals (cfg.mmproj != null) [ "--mmproj ${cfg.mmproj}" ]
   ++ lib.optionals (cfg.diskCacheDir != null) (
     [ "--cache-disk ${cfg.diskCacheDir}" ]
@@ -58,6 +59,10 @@ in
           context = ${toString cfg.context} (YaRN is active exactly above the
           native ${toString nativeContext} tokens).
         '';
+      }
+      {
+        assertion = cfg.speculative != "dflash2" || cfg.dflashModel != null;
+        message = "services.gufoStrix.speculative = \"dflash2\" needs services.gufoStrix.dflashModel.";
       }
     ];
 

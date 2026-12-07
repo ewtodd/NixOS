@@ -596,9 +596,32 @@ with lib;
           example = "/scratch/models/gufo/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
           description = "Absolute path to the main GGUF (first shard for split models).";
         };
-        mtp = mkEnableOption ''
-          MTP speculative decoding (--speculative mtp) with the MTP head in the model's own weights (blk.40 of
-          Qwen4-35B-A3B), which gufo's guide recommends over the separate Q8_0 head: 82 against 76 tok/s'';
+        speculative = mkOption {
+          type = types.nullOr (
+            types.enum [
+              "mtp"
+              "dflash2"
+            ]
+          );
+          default = null;
+          description = ''
+            Speculative decoding (--speculative). "mtp" drafts with the MTP head in the model's own weights
+            (blk.40 of Qwen4-35B-A3B), which gufo's guide recommends over the separate Q8_0 head (82 against
+            76 tok/s). "dflash2" drafts with {option}`dflashModel`: 19-31 % more aggregate decode than MTP
+            at 1-8 users in gufo's Q4 runs, most on code, JSON and math and least on prose. Null decodes
+            without a draft.
+          '';
+        };
+        dflashModel = mkOption {
+          type = types.nullOr types.str;
+          default = null;
+          example = "/scratch/models/gufo/qwen4-35b-a3b/dflash2";
+          description = ''
+            DFlash2 drafter (--dflash-model), passed only when {option}`speculative` is "dflash2": RadixArk's
+            checkpoint directory (config.json and model.safetensors), which gufo quantizes to Q4_K_M at load,
+            or a GGUF converted from it.
+          '';
+        };
         mmproj = mkOption {
           type = types.nullOr types.str;
           default = null;
@@ -643,7 +666,9 @@ with lib;
             Above that the module passes gufo's --enable-yarn, which the
             engine requires there and rejects at or below. A full session
             holds about 22.7 KiB of K/V per token with MTP (10 attention
-            layers and the MTP block): ~22.7 GiB at 1048576.
+            layers and the MTP block): ~22.7 GiB at 1048576. DFlash2 has
+            no MTP block; its drafter keeps only a 2048-position window
+            per session.
           '';
         };
         yarn = mkOption {
@@ -692,7 +717,7 @@ with lib;
             at the cost of a disk re-read per restore.
           '';
         };
-        logProgress = mkEnableOption "per-request progress lines including MTP draft_accepted/draft_proposed/acceptance_percentage (--log-progress; needs log level info or above)";
+        logProgress = mkEnableOption "per-request progress lines including the draft's draft_accepted/draft_proposed/acceptance_percentage (--log-progress; needs log level info or above)";
         logLevel = mkOption {
           type = types.nullOr (
             types.enum [
