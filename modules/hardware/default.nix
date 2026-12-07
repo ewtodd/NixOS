@@ -23,7 +23,7 @@
         rocmPackages.rocminfo
         rocmPackages.rocm-smi
         rocmPackages.amdsmi
-        nvtopPackages.amd
+        nvtop
         lm_sensors
       ];
     })
@@ -55,7 +55,7 @@
       environment.systemPackages = with pkgs; [
         vulkan-tools
         lm_sensors
-        nvtopPackages.nvidia
+        nvtop
       ];
     })
     (lib.mkIf (config.systemOptions.graphics.intel.enable) {
