@@ -54,7 +54,7 @@ let
     # themselves.
     # "workers" is son-of-anton's own auto: routed the same way among son-of-anton's servers only, never eklow, and a 503
     # when none is up. fiona's relay workers start on it (son-of-anton relay.default_model). On 2026-11-07 a worker on "auto"
-    # moved to eklow while GLM restarted after a crash (36 s) and stayed there for hours, as long conversations do: two long
+    # moved to eklow while GLM (since retired) restarted after a crash (36 s) and stayed there for hours, as long conversations do: two long
     # conversations on fiona's card cost every turn of hers ~100 s of re-prefill.
     router.extra = [
       {
@@ -64,35 +64,23 @@ let
       {
         id = "workers";
         upstreams = [
-          "unholy"
-          "unholy-glm"
           "unholy-hy4"
           "radiance"
-          "gufo"
+          "gufo-qwen4"
+          "gufo-deepseek"
         ];
       }
     ];
     # slots: how many requests each server runs at once (son-of-anton's maxNumSeqs; gufo's sessions).
     upstreams = {
       # A cold 1M-token prefill takes ~20 min before the first token.
-      unholy = {
-        base_url = "http://${sonOfAnton}:8200/v1";
-        timeout_secs = 3600;
-        idle_timeout_secs = 3600;
-        slots = 8;
-      };
-      unholy-glm = {
-        base_url = "http://${sonOfAnton}:8250/v1";
-        timeout_secs = 3600;
-        idle_timeout_secs = 3600;
-        slots = 8;
-      };
       unholy-hy4 = {
         base_url = "http://${sonOfAnton}:8270/v1";
         timeout_secs = 3600;
         idle_timeout_secs = 3600;
         slots = 8;
       };
+      # Qwen 4 35B-A3B in llm-mode dual.
       radiance = {
         base_url = "http://${sonOfAnton}:8100/v1";
         timeout_secs = 1800;
@@ -110,11 +98,19 @@ let
       };
       # A cold 1M-token prefill is at least ~6 min before the first token (gufo's ~3,100 tok/s at 32k depth),
       # past the 300 s idle default.
-      gufo = {
+      gufo-qwen4 = {
         base_url = "http://${sonOfAnton}:8050/v1";
         timeout_secs = 3600;
         idle_timeout_secs = 3600;
         slots = 4;
+      };
+      # DeepSeek-V4.1-Flash in llm-mode dual. A cold 1M-token prefill is ~16 min before the first token (gufo's
+      # ~1,070 tok/s).
+      gufo-deepseek = {
+        base_url = "http://${sonOfAnton}:8051/v1";
+        timeout_secs = 3600;
+        idle_timeout_secs = 3600;
+        slots = 2;
       };
       # fiona: llama.cpp serves the title model on the Iris Xe; eklow serves the chat model (Qwen 4 35B-A3B), the
       # embeddings and the reranker on the A770M. Another eklow instance, an llm-mode of its own, would get its own
@@ -144,30 +140,18 @@ let
     };
     modes = [
       {
-        name = "ds4";
-        label = "DeepSeek-V4-Flash";
-        host = "son-of-anton";
-        upstreams = [ "unholy" ];
-      }
-      {
-        name = "glm";
-        label = "GLM-5.3-Flash";
-        host = "son-of-anton";
-        upstreams = [ "unholy-glm" ];
-      }
-      {
         name = "hy4";
         label = "Hy4 flash";
         host = "son-of-anton";
         upstreams = [ "unholy-hy4" ];
       }
       {
-        name = "qwen";
-        label = "the Qwen models";
+        name = "dual";
+        label = "Qwen 4 35B-A3B and DeepSeek-V4.1-Flash";
         host = "son-of-anton";
         upstreams = [
           "radiance"
-          "gufo"
+          "gufo-deepseek"
         ];
       }
       {
@@ -176,7 +160,7 @@ let
         host = "son-of-anton";
         upstreams = [
           "radiance-heretic"
-          "gufo"
+          "gufo-qwen4"
         ];
       }
       {
@@ -185,7 +169,7 @@ let
         host = "son-of-anton";
         upstreams = [
           "radiance-image"
-          "gufo"
+          "gufo-qwen4"
         ];
       }
       {
@@ -195,54 +179,13 @@ let
         upstreams = [ "eklow" ];
       }
     ];
-    # reasoning_efforts: what each server takes (unholy: none/low/high/max for DeepSeek-V4-Flash, low/high/max
-    # for GLM-5.3-Flash, which always thinks, so none is answered with low; none/high for Hy4 flash; Radiance, as its /v1/models lists:
-    # none/minimal/low/medium/xhigh, answering high and max with a 400; gufo and eklow take Qwen 4's none/low/high/xhigh).
-    # Radiance aliases high to xhigh, its default, so "high" means each model's normal thinking whichever one "auto"
-    # lands on (clamping would give it medium). tier: DeepSeek-V4-Flash, GLM-5.3-Flash and Hy4 flash (no two of them
-    # up at once), then Qwen3.8-27B, then Qwen 4 35B-A3B on the iGPU, which "auto" takes when Radiance is full or down,
-    # then eklow on fiona (the same model), which is up when son-of-anton is not.
+    # reasoning_efforts: what each server takes (unholy: none/high for Hy4 flash; gufo: none/low/high/max for
+    # DeepSeek-V4.1-Flash; Radiance, gufo and eklow take Qwen 4's none/low/high/xhigh). "high" is each model's normal
+    # thinking whichever one "auto" lands on. tier: Hy4 flash and DeepSeek-V4.1-Flash (never up together; in llm-mode
+    # dual "auto" takes Radiance's Qwen 4 once V4.1's sessions are busy), then Qwen 4 35B-A3B on Radiance,
+    # then the same model on gufo's iGPU (heretic and image modes), then eklow on fiona, which is up when son-of-anton
+    # is not.
     models = [
-      {
-        id = "unholy/dsv4-flash";
-        upstream = "unholy";
-        upstream_model = "dsv4-flash";
-        display_name = "DeepSeek-V4-Flash";
-        context_length = 524288;
-        reasoning_efforts = [
-          "none"
-          "low"
-          "high"
-          "max"
-        ];
-        default_reasoning_effort = "high";
-        effort_aliases = {
-          minimal = "low";
-          medium = "high";
-          xhigh = "max";
-        };
-        tier = 3;
-      }
-      {
-        id = "unholy/glm5.3-flash";
-        upstream = "unholy-glm";
-        upstream_model = "glm5.3-flash";
-        display_name = "GLM-5.3-Flash";
-        context_length = 524288;
-        reasoning_efforts = [
-          "low"
-          "high"
-          "max"
-        ];
-        default_reasoning_effort = "high";
-        effort_aliases = {
-          none = "low";
-          minimal = "low";
-          medium = "high";
-          xhigh = "max";
-        };
-        tier = 3;
-      }
       {
         # Hy4 flash's template knows two efforts: no thinking (none, its no_think) and high.
         id = "unholy/hy4-flash";
@@ -265,20 +208,43 @@ let
         tier = 3;
       }
       {
-        id = "radiance/qwen3.8-27b";
-        upstream = "radiance";
-        upstream_model = "qwen3.8-27b";
-        display_name = "Qwen3.8-27B";
-        context_length = 352256;
+        id = "gufo/deepseek-v4.1-flash";
+        upstream = "gufo-deepseek";
+        upstream_model = "deepseek-v4.1-flash";
+        display_name = "DeepSeek-V4.1-Flash";
+        context_length = 1048576;
         reasoning_efforts = [
           "none"
-          "minimal"
           "low"
-          "medium"
+          "high"
+          "max"
+        ];
+        default_reasoning_effort = "high";
+        effort_aliases = {
+          minimal = "low";
+          medium = "high";
+          xhigh = "max";
+        };
+        tier = 3;
+      }
+      {
+        id = "radiance/qwen4-35b-a3b";
+        upstream = "radiance";
+        upstream_model = "qwen4-35b-a3b";
+        display_name = "Qwen 4 35B-A3B (Radiance)";
+        context_length = 1048576;
+        reasoning_efforts = [
+          "none"
+          "low"
+          "high"
           "xhigh"
         ];
-        default_reasoning_effort = "xhigh";
-        effort_aliases.high = "xhigh";
+        default_reasoning_effort = "high";
+        effort_aliases = {
+          minimal = "low";
+          medium = "high";
+          max = "xhigh";
+        };
         tier = 2;
       }
       {
@@ -297,7 +263,7 @@ let
       }
       {
         id = "gufo/qwen4-35b-a3b";
-        upstream = "gufo";
+        upstream = "gufo-qwen4";
         upstream_model = "qwen4-35b-a3b";
         display_name = "Qwen 4 35B-A3B (gufo)";
         context_length = 1048576;
@@ -438,10 +404,9 @@ let
         name = "knoll";
         env = "MAITRED_KEY_KNOLL";
         models = [
-          "unholy/dsv4-flash"
-          "unholy/glm5.3-flash"
           "unholy/hy4-flash"
-          "radiance/qwen3.8-27b"
+          "gufo/deepseek-v4.1-flash"
+          "radiance/qwen4-35b-a3b"
           "gufo/qwen4-35b-a3b"
           "embed/embeddinggemma-2"
         ];

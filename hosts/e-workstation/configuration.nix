@@ -342,12 +342,12 @@ in
         ];
         # A worker fiona starts without naming a model, or with "default", runs on maitred's "workers" route:
         # son-of-anton's servers only, never eklow. On 2026-11-07 a worker on "auto" moved to eklow while GLM's
-        # server was down for 36 s and stayed there for hours; two long conversations on fiona's card cost every
+        # (since retired) server was down for 36 s and stayed there for hours; two long conversations on fiona's card cost every
         # turn of hers ~100 s of re-prefill. The send fails clearly when no son-of-anton model is up.
         relay.default_model = "workers";
         model = {
           # maitred's routed id: the strongest model son-of-anton is serving, kept per conversation where its
-          # context is cached. "high" is each model's normal thinking (maitred maps it to xhigh on the Qwen pair).
+          # context is cached. "high" is each model's normal thinking.
           default = "auto";
           reasoning_effort = "high";
           provider = "custom";
@@ -361,7 +361,7 @@ in
         images.model = "radiance/qwen-image-2.1-turbo";
         cron = {
           model_drift_guard = false;
-          # maitred's routed id: jobs run on ds4 or qwen, whichever mode is up, instead of failing when a
+          # maitred's routed id: jobs run on whichever son-of-anton mode is up, instead of failing when a
           # pinned model's mode is not loaded. Jobs with their own model pin keep it.
           model = "auto";
           model_provider = "custom";
@@ -370,7 +370,12 @@ in
         delegation.model = "workers";
         # Old model names a stored session or job may still pin: soa-d rewrites them at start and resolves them.
         models.renamed = {
-          "unholy/glm53" = "unholy/glm5.3-flash";
+          # llm-modes ds4, glm and qwen were retired on 2026-12-07: DeepSeek-V4-Flash's pins follow its successor,
+          # the 27B's the Qwen on the same cards, GLM's maitred's pick.
+          "unholy/dsv4-flash" = "gufo/deepseek-v4.1-flash";
+          "radiance/qwen3.8-27b" = "radiance/qwen4-35b-a3b";
+          "unholy/glm5.3-flash" = "auto";
+          "unholy/glm53" = "auto";
           # Sage left eklow on 2026-11-11, Bolt on 2026-11-24 and Inkling on 2026-12-03; a chat or job /model pinned to any
           # of them follows fiona's model.
           "eklow/sage-a1.5" = "eklow/qwen4-35b-a3b";
@@ -411,26 +416,7 @@ in
           models = {
             # The description is what fiona reads when she picks a worker's model (relay send's model).
             "auto".description =
-              "maitred picks; outside qwen mode it is the other model listed, except that it can fall back to eklow if that one goes down";
-            # DSV4 efforts: none (chat mode), low, high (its default when thinking), max.
-            "unholy/dsv4-flash" = {
-              reasoning_effort = "high";
-              reasoning_efforts = [
-                "none"
-                "low"
-                "high"
-                "max"
-              ];
-            };
-            # GLM-5.3-Flash always thinks: low, high, max.
-            "unholy/glm5.3-flash" = {
-              reasoning_effort = "high";
-              reasoning_efforts = [
-                "low"
-                "high"
-                "max"
-              ];
-            };
+              "maitred picks the strongest son-of-anton model serving (in dual mode DeepSeek-V4.1-Flash, then Radiance's Qwen 4 while V4.1's sessions are busy); it can fall back to eklow if son-of-anton goes down";
             # Hy4 flash: no thinking (none) or high.
             "unholy/hy4-flash" = {
               reasoning_effort = "high";
@@ -439,14 +425,23 @@ in
                 "high"
               ];
             };
-            # Radiance's R9700 pair; its template's efforts (high/max clamp to medium/xhigh).
-            "radiance/qwen3.8-27b" = {
-              reasoning_effort = "xhigh";
+            # llm-mode dual: DeepSeek-V4.1-Flash on gufo, thinking off, low, high (its default) or max.
+            "gufo/deepseek-v4.1-flash" = {
+              reasoning_effort = "high";
               reasoning_efforts = [
                 "none"
-                "minimal"
                 "low"
-                "medium"
+                "high"
+                "max"
+              ];
+            };
+            # llm-mode dual: Qwen 4 35B-A3B on Radiance's R9700 pair, the same levels as eklow's below.
+            "radiance/qwen4-35b-a3b" = {
+              reasoning_effort = "high";
+              reasoning_efforts = [
+                "none"
+                "low"
+                "high"
                 "xhigh"
               ];
             };
@@ -507,7 +502,7 @@ in
             provider = "custom";
             # For an auxiliary task son-of-anton reads "auto" as the session's own model, which is maitred's
             # "auto" unless the session is pinned: the strongest serving model whose window fits the whole
-            # conversation (DS4's 512k whenever it is loaded).
+            # conversation.
             model = "auto";
             base_url = "http://${aiFront}:4002/v1";
             key_env = "MAITRED_KEY_SOA";

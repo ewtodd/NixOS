@@ -138,9 +138,9 @@ in
           '';
         };
         plan = {
-          model = "maitred/dsv4-flash";
+          model = "maitred/auto";
           variant = "max";
-          description = "Plans and designs before acting. DeepSeek-V4-Flash, maximum thinking.";
+          description = "Plans and designs before acting. maitred's pick for the loaded mode, maximum thinking.";
           permission = {
             edit = "deny";
           };
@@ -154,9 +154,9 @@ in
           '';
         };
         execute = {
-          model = "maitred/dsv4-flash";
+          model = "maitred/auto";
           variant = "low";
-          description = "Executes a plan or task. DeepSeek-V4-Flash, low thinking.";
+          description = "Executes a plan or task. maitred's pick for the loaded mode, low thinking.";
           prompt = ''
             You are the executor. You get a task and, usually, a plan from the
             planning agent. Follow the plan exactly: read the files it names,
@@ -167,9 +167,9 @@ in
           '';
         };
         explore = {
-          model = "maitred/dsv4-flash";
+          model = "maitred/auto";
           variant = "low";
-          description = "Finds and reads code. Low-think DeepSeek-V4-Flash; returns file:line evidence.";
+          description = "Finds and reads code. maitred's pick, low thinking; returns file:line evidence.";
           permission = {
             edit = "deny";
           };
@@ -181,9 +181,9 @@ in
           '';
         };
         general = {
-          model = "maitred/dsv4-flash";
+          model = "maitred/auto";
           variant = "high";
-          description = "Runs self-contained multi-step tasks and returns a final report (DeepSeek-V4-Flash).";
+          description = "Runs self-contained multi-step tasks and returns a final report (maitred's pick).";
           prompt = ''
             You are a worker subagent. You get one self-contained task; finish
             it with your tools and return a single final report. Do not ask the
@@ -191,9 +191,9 @@ in
           '';
         };
         reviewer = {
-          model = "maitred/dsv4-flash";
+          model = "maitred/auto";
           variant = "max";
-          description = "Reviews diffs and code for problems, fixes what it finds. DeepSeek-V4-Flash, maximum thinking.";
+          description = "Reviews diffs and code for problems, fixes what it finds. maitred's pick, maximum thinking.";
           prompt = ''
             You are a code reviewer. Read the change and its surroundings.
             Report problems by severity, each with file:line: correctness,
@@ -209,7 +209,7 @@ in
             current repository, write an accurate commit message matching the existing style, and then 
             stage+commit them. Commit using your account: 
             son-of-anton-bot <307402699+son-of-anton-bot@users.noreply.github.com>'';
-          model = "maitred/dsv4-flash";
+          model = "maitred/auto";
           variant = "low";
         };
       };
@@ -238,9 +238,9 @@ in
               tool_call = false;
             };
 
-            # maitred's routed id: the strongest model the loaded llm-mode serves, so it answers in either mode.
-            # Each effort is translated for the model it lands on (max is xhigh on the Qwen pair). Window and
-            # output are the 27B's, the smaller mode's, so compaction runs before a qwen-mode session outgrows it.
+            # maitred's routed id: the strongest model the loaded llm-mode serves, so it answers in any mode.
+            # Each effort is translated for the model it lands on (max is xhigh on Qwen 4). Every son-of-anton
+            # model it can land on holds 1M; eklow's 256k only serves while son-of-anton is down.
             "auto" = {
               name = "Auto (maitred)";
               variants = {
@@ -258,66 +258,8 @@ in
                 };
               };
               limit = {
-                context = 352256;
+                context = 1048576;
                 output = 65536;
-              };
-              modalities = {
-                input = [
-                  "text"
-                  "image"
-                ];
-                output = [ "text" ];
-              };
-            };
-
-            # unholy on son-of-anton (native precision, 512k context). DSV4 efforts: none (chat mode), low,
-            # high (its default when thinking), max. Images as data URLs.
-            "dsv4-flash" = {
-              name = "DeepSeek-V4-Flash";
-              variants = {
-                max = {
-                  reasoningEffort = "max";
-                };
-                high = {
-                  reasoningEffort = "high";
-                };
-                low = {
-                  reasoningEffort = "low";
-                };
-                none = {
-                  reasoningEffort = "none";
-                };
-              };
-              limit = {
-                context = 524288;
-                output = 131072;
-              };
-              modalities = {
-                input = [
-                  "text"
-                  "image"
-                ];
-                output = [ "text" ];
-              };
-            };
-
-            # unholy's llm-mode glm (EXL3 4.05). GLM-5.3-Flash always thinks: efforts low, high, max; text only.
-            "glm5.3-flash" = {
-              name = "GLM-5.3-Flash";
-              variants = {
-                max = {
-                  reasoningEffort = "max";
-                };
-                high = {
-                  reasoningEffort = "high";
-                };
-                low = {
-                  reasoningEffort = "low";
-                };
-              };
-              limit = {
-                context = 524288;
-                output = 131072;
               };
               modalities = {
                 input = [
@@ -352,17 +294,16 @@ in
               };
             };
 
-            # The other llm-mode on son-of-anton (llm-mode qwen). maitred answers a request for a model of the
-            # mode that is not loaded with what to use instead.
-            # Radiance, both R9700s; efforts none/minimal/low/medium/xhigh (high/max are clamped to medium/xhigh).
-            "qwen3.8-27b" = {
-              name = "Qwen3.8-27B";
+            # llm-mode dual: Radiance on both R9700s, Qwen 4 35B-A3B with its DFlash2 drafter, 1M context; thinking
+            # off, low, high (its default) or xhigh. Full id: gufo and eklow serve the same bare name.
+            "radiance/qwen4-35b-a3b" = {
+              name = "Qwen 4 35B-A3B (Radiance)";
               variants = {
                 xhigh = {
                   reasoningEffort = "xhigh";
                 };
-                medium = {
-                  reasoningEffort = "medium";
+                high = {
+                  reasoningEffort = "high";
                 };
                 low = {
                   reasoningEffort = "low";
@@ -372,7 +313,7 @@ in
                 };
               };
               limit = {
-                context = 352256;
+                context = 1048576;
                 output = 65536;
               };
               modalities = {
@@ -383,7 +324,36 @@ in
                 output = [ "text" ];
               };
             };
-            # gufo on the Strix Halo iGPU beside the 27B: Qwen 4 35B-A3B at its native 1M context, thinking off, low,
+            # llm-mode dual: gufo on the iGPU beside Radiance, 1M context; efforts none, low, high, max.
+            "deepseek-v4.1-flash" = {
+              name = "DeepSeek-V4.1-Flash";
+              variants = {
+                max = {
+                  reasoningEffort = "max";
+                };
+                high = {
+                  reasoningEffort = "high";
+                };
+                low = {
+                  reasoningEffort = "low";
+                };
+                none = {
+                  reasoningEffort = "none";
+                };
+              };
+              limit = {
+                context = 1048576;
+                output = 65536;
+              };
+              modalities = {
+                input = [
+                  "text"
+                  "image"
+                ];
+                output = [ "text" ];
+              };
+            };
+            # gufo on the Strix Halo iGPU in llm-modes heretic and image: Qwen 4 35B-A3B at its native 1M context, thinking off, low,
             # high (its default) or xhigh. Full id: eklow serves the same bare name.
             "gufo/qwen4-35b-a3b" = {
               name = "Qwen 4 35B-A3B (gufo)";

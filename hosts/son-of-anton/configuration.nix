@@ -40,30 +40,6 @@ in
       devices = "0,1,2";
       # The SATA RAID 0, not the NVMe (/scratch).
       snapshotDir = "/work/unholy-snapshots";
-      instances.ds4 = {
-        model = "/scratch/dsv4-ve";
-        servedModelName = "dsv4-flash";
-        port = 8200;
-        kvTokens = 1572864;
-        maxModelLen = 786432;
-        maxNumSeqs = 8;
-        specDrafts = 5;
-        prefixSnapshots = 64;
-        diskSnapshots = 1024;
-      };
-      instances.glm = {
-        model = "/scratch/models/glm53-flash-exl3-4.05bpw";
-        servedModelName = "glm5.3-flash";
-        # Not 8300: unholy's development servers (tools/box) use it.
-        port = 8250;
-        kvTokens = 1048576;
-        maxModelLen = 786432;
-        maxNumSeqs = 8;
-        maxBatchTokens = 3072;
-        specDrafts = 1;
-        prefixSnapshots = 64;
-        diskSnapshots = 256;
-      };
       # Hy4 flash (Tencent, 2026-11): the FP8 release's dense weights, its Engram pack beside it
       # (/scratch/models/hy4-flash-engram). Routed experts (2026-12-02): the release's FP8 for the hot ones on the
       # cards, NVFP4 from AngelSlim's SPARK-4Bit GGUF for the cold ones on the iGPU (--apu-experts-gguf; decode
@@ -93,47 +69,53 @@ in
     services.radiance = {
       enable = true;
       lanExpose = true;
-      model = "/scratch/models/rad/swift15-27b-fp8-df2.rad";
-      servedModelName = "qwen3.8-27b";
-      maxModelLen = 352256;
-      ropeScaling = "yarn:1.34375";
-      maxNumSeqs = 8;
-      kvCacheDtype = "bf16";
-      prefixCacheMib = 0;
-      # Host RAM is for the APU engine: the embedding table stays in VRAM and only
-      # 8 snapshots (1.2 GiB) are pinned; what they evict spills to /work. Not 0:
-      # the disk tier only takes RAM's evictions, so 0 slots means no prefix hits.
-      extraFlags = [ "--embedding-placement vram" ];
-      checkpointSlots = 8;
-      checkpointDir = "/work/radiance-checkpoints";
-      diskCheckpoints = 64;
-      # Flags from Radiance's deploy/compose files for each container.
-      variants = {
+      instances = {
+        # Qwen 4 35B-A3B (StillDeadcode/qwen4-35b-a3b-iq8r-rtn): rotated int8 trunk and experts, RadixArk's DFlash2
+        # drafter merged in, vision. In llm-mode dual it runs beside gufo's DeepSeek-V4.1-Flash, which streams its
+        # experts through most of the RAM, so it pins little: the 19 GiB PLE n-gram table is read from the
+        # container, the token embedding stays on the cards and the checkpoints go to /work. One 1M-token bf16
+        # sequence (11.2 GiB of K/V a card) leaves the experts 14.0 of their 15.3 GiB a card; the host pool holds
+        # the rest, which would otherwise be read from the NVMe as needed.
+        qwen4 = {
+          model = "/scratch/models/rad/qwen4-35b-a3b-iq8r-df2/qwen4-35b-a3b-iq8r-df2.rad";
+          servedModelName = "qwen4-35b-a3b";
+          port = 8100;
+          settings = {
+            max-model-len = 1048576;
+            max-num-seqs = 8;
+            kv-cache-dtype = "bf16";
+            ngram-placement = "disk";
+            host-pool-mib = 3072;
+            embedding-placement = "vram";
+            checkpoint-slots = 64;
+            checkpoint-dir = "/work/radiance-checkpoints/qwen4";
+          };
+        };
         # Gemma 4 31B-it with its refusals removed by Heretic's ARA, int8 trunk (keptn/gemma4-31b-heretic-ara-i8g).
-        # The full 262144 context needs --max-num-seqs 2.
+        # The full 262144 context needs max-num-seqs 2.
         heretic = {
           model = "/scratch/models/rad/gemma4-31b-heretic-ara-i8g/gemma4-31b-heretic-ara-i8g.rad";
           servedModelName = "gemma4-31b-heretic";
           port = 8110;
-          extraFlags = [
-            "--max-num-seqs 8"
-            "--max-model-len 65536"
-            "--kv-cache-dtype fp8"
-            "--num-speculative-tokens 3"
-            "--max-num-batched-tokens 2048"
-            "--vision-tower-placement ram"
-            "--temp 1.0"
-            "--top-p 0.95"
-            "--top-k 64"
-          ];
+          settings = {
+            max-num-seqs = 8;
+            max-model-len = 65536;
+            kv-cache-dtype = "fp8";
+            num-speculative-tokens = 3;
+            max-num-batched-tokens = 2048;
+            vision-tower-placement = "ram";
+            temp = 1.0;
+            top-p = 0.95;
+            top-k = 64;
+          };
         };
-        # Qwen-Image 2.1 Turbo (StillDeadcode/radiance-qwen-image-2.1-turbo-fp8): OpenAI's images API,
+        # Qwen-Image 2.1 Turbo (StillDeadcode/radiance-qwen-image-2.1-turbo-iq8r): OpenAI's images API,
         # /v1/images/generations and /v1/images/edits.
         image = {
-          model = "/scratch/models/rad/qwen-image-2.1-turbo-fp8/qwen-image-2.1-turbo-fp8.rad";
+          model = "/scratch/models/rad/qwen-image-2.1-turbo-iq8r/qwen-image-2.1-turbo-iq8r.rad";
           servedModelName = "qwen-image-2.1-turbo";
           port = 8120;
-          extraFlags = [ "--tp-wire wht6" ];
+          settings.tp-wire = "wht6";
         };
       };
     };
@@ -141,7 +123,8 @@ in
       enable = true;
       lanExpose = true;
       model = "/scratch/models/gufo/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
-      mtp = true;
+      speculative = "dflash2";
+      dflashModel = "/scratch/models/gufo/qwen4-35b-a3b/dflash2";
       mmproj = "/scratch/models/gufo/qwen4-35b-a3b/mmproj-BF16.gguf";
       sessions = 4;
       context = 1048576;
@@ -149,10 +132,40 @@ in
       diskCacheDir = "/scratch/gufo-cache";
       diskCacheBytes = 64 * 1024 * 1024 * 1024;
       logProgress = true;
+      deepseek = {
+        enable = true;
+        # Shard 6 is Unsloth's engram/ IQ4_NL table stamped as shard 6 of 6 (their set_split.py), not the Q5_K
+        # table `gufo model install` fetches: Engram precision moved no score, and the rows are read from the SSD.
+        model = "/scratch/models/dsv41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf";
+        # Lucebox's, gufo's recommended drafter: same acceptance as Unsloth's Q8_0, 2.7 GiB smaller.
+        dsparkModel = "/scratch/models/dsv41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf";
+        mmproj = "/scratch/models/dsv41-flash-1017/mmproj-BF16.gguf";
+        # Eight sessions with an 86 GiB cache and the automatic prompt cache (half the free RAM, 9.5 GB) left
+        # 2.7 GiB free (2026-12-07), and Radiance, which pins its host pool and wants 4 GiB free, would not start.
+        # Two sessions, a 4 GiB prompt cache and an 80 GiB expert cache (~55% of the 146 GiB, most used first)
+        # leave it ~12 GiB.
+        sessions = 2;
+        cacheRamBytes = 4 * 1024 * 1024 * 1024;
+        expertCacheBytes = 80 * 1024 * 1024 * 1024;
+      };
     };
     services.llmMode = {
       enable = true;
-      default = "ds4";
+      modes = {
+        dual = [
+          "radiance-qwen4.service"
+          "gufo-deepseek.service"
+        ];
+        heretic = [
+          "radiance-heretic.service"
+          "gufo-qwen4.service"
+        ];
+        image = [
+          "radiance-image.service"
+          "gufo-qwen4.service"
+        ];
+      };
+      default = "dual";
       managers = [ "son-of-anton" ];
     };
     security.harden.enable = true;

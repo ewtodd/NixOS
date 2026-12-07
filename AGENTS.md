@@ -41,7 +41,7 @@ README.md covers layout, hosts, `systemOptions`, and Colmena deployment.
   Don't change the repo's git config. Do not add co-authored trailers.
 - End an agent commit's body with a `Model:` trailer naming the model that
   wrote it: son-of-anton instances use `$SOA_MODEL` (e.g.
-  `Model: radiance/qwen3.8-27b`); other agents give their own model ID
+  `Model: radiance/qwen4-35b-a3b`); other agents give their own model ID
   (e.g. `Model: claude-opus-5-5`).
 - The pre-commit hook (`.githooks/pre-commit`) runs nixfmt on each staged
   `.nix` file and re-adds the whole file, so a hunk left unstaged with
