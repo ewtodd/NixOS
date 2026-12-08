@@ -1187,11 +1187,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796677136,
-        "narHash": "sha256-BOAd0xIzuXe41TQUG7MmTFcVnUXCGwzXHC4wqb744aM=",
+        "lastModified": 1796692248,
+        "narHash": "sha256-QGWnpQ2D7dZGNIneHGC1Vfj4NKanatLi0i+dAjbL90Q=",
         "owner": "ewtodd",
         "repo": "pillbox",
-        "rev": "0847df8be6fff897517096f6b3b9866f0fd44064",
+        "rev": "ffc247954716dff5c091169df16f10ca224e3b94",
         "type": "github"
       },
       "original": {
