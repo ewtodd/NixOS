@@ -90,6 +90,11 @@ in
             checkpoint-slots = 64;
             checkpoint-dir = "/work/radiance-checkpoints/qwen4";
           };
+          # Workaround, keep until upstream fixes it: in 2.6.0, hc_read_g_down_kernel<8, r4dchain, 2048>
+          # GPU-faults on card 0 in long sessions (three times on 2026-12-07, reading its injw argument
+          # with bit 44 cleared). "0" keeps libr4d off its G/S decode forms at n = 2048, so that kernel
+          # never launches and the plain hc_read pair runs instead (libr4d/r4d_hc_bf16.hip, hcg_on).
+          extraEnv.RADIANCE_HC_G = "0";
         };
         # Gemma 4 31B-it with its refusals removed by Heretic's ARA, int8 trunk (keptn/gemma4-31b-heretic-ara-i8g).
         # The full 262144 context needs max-num-seqs 2.
