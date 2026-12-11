@@ -133,7 +133,7 @@ This is especially useful for git-versioned packages like niri, quickshell, and 
 The fleet distributes inference and gateway services across dedicated hosts:
 - **son-of-anton** (2x AMD R9700 Pro 32GB + Strix Halo iGPU) serves one mode at a time;
   `llm-mode dual|heretic|hy4|image|status` switches between them without a redeploy:
-  - **dual** (the default) — **[Radiance](https://codeberg.org/StillDeadcode/radiance)** 2.6
+  - **dual** (the default) — **[Radiance](https://codeberg.org/StillDeadcode/radiance)** 2.9
     (:8100): Qwen4-35B-A3B (rotated int8, RadixArk's DFlash2 drafter merged in) tensor-parallel
     across the R9700s, its native 1M context, bf16 KV; built from source by
     [radiance-nix](https://github.com/ewtodd/radiance-nix) against the TheRock ROCm 10.1 SDK unholy
