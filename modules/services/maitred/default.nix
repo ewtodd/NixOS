@@ -181,10 +181,10 @@ let
     ];
     # reasoning_efforts: what each server takes (unholy: none/high for Hy4 flash; gufo: none/low/high/max for
     # DeepSeek-V4.1-Flash; Radiance, gufo and eklow take Qwen 4's none/low/high/xhigh). "high" is each model's normal
-    # thinking whichever one "auto" lands on. tier: Hy4 flash and DeepSeek-V4.1-Flash (never up together; in llm-mode
-    # dual "auto" takes Radiance's Qwen 4 once V4.1's sessions are busy), then Qwen 4 35B-A3B on Radiance,
-    # then the same model on gufo's iGPU (heretic and image modes), then eklow on fiona, which is up when son-of-anton
-    # is not.
+    # thinking whichever one "auto" lands on. tier: Hy4 flash and Qwen 4 35B-A3B on Radiance (never up together:
+    # llm-mode hy4 against dual), then DeepSeek-V4.1-Flash, which "auto" reaches in llm-mode dual only once
+    # Radiance's eight slots are full, then Qwen 4 35B-A3B on gufo's iGPU (heretic and image modes), then eklow on
+    # fiona, which is up when son-of-anton is not.
     models = [
       {
         # Hy4 flash's template knows two efforts: no thinking (none, its no_think) and high.
@@ -225,7 +225,7 @@ let
           medium = "high";
           xhigh = "max";
         };
-        tier = 3;
+        tier = 2;
       }
       {
         id = "radiance/qwen4-35b-a3b";
@@ -245,7 +245,7 @@ let
           medium = "high";
           max = "xhigh";
         };
-        tier = 2;
+        tier = 3;
       }
       {
         # Untiered, so "auto" never lands on it: only a request that names it. Gemma 4's template takes any
