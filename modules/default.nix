@@ -615,11 +615,11 @@ with lib;
         dflashModel = mkOption {
           type = types.nullOr types.str;
           default = null;
-          example = "/scratch/models/gufo/qwen4-35b-a3b/dflash2";
+          example = "/scratch/models/gufo/qwen4-35b-a3b/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf";
           description = ''
-            DFlash2 drafter (--dflash-model), passed only when {option}`speculative` is "dflash2": RadixArk's
-            checkpoint directory (config.json and model.safetensors), which gufo quantizes to Q4_K_M at load,
-            or a GGUF converted from it.
+            DFlash2 drafter GGUF (--dflash-model), passed only when {option}`speculative` is "dflash2", e.g.
+            gufo-org/Qwen4-35B-A3B-DFlash2-GGUF. gufo since 112e3e87 no longer reads RadixArk's checkpoint
+            directory (config.json and model.safetensors).
           '';
         };
         mmproj = mkOption {

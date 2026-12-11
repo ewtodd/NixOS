@@ -129,7 +129,7 @@ in
       lanExpose = true;
       model = "/scratch/models/gufo/qwen4-35b-a3b/UD-Q4_K_XL/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
       speculative = "dflash2";
-      dflashModel = "/scratch/models/gufo/qwen4-35b-a3b/dflash2";
+      dflashModel = "/scratch/models/gufo/qwen4-35b-a3b/Qwen4-35B-A3B-DFlash2-Q4_K_M.gguf";
       mmproj = "/scratch/models/gufo/qwen4-35b-a3b/mmproj-BF16.gguf";
       sessions = 4;
       context = 1048576;
