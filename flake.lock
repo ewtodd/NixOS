@@ -1187,11 +1187,11 @@
         "therock-sdk": "therock-sdk"
       },
       "locked": {
-        "lastModified": 1796663074,
-        "narHash": "sha256-DG6o1a0I/EGvyuncZ8bwlx/aax8sDehrr1q8uXBLFOA=",
+        "lastModified": 1797018874,
+        "narHash": "sha256-cjnVB92nOzmlZd30lHgsMz1j1r1VqAQlD5SIyMvezAQ=",
         "owner": "ewtodd",
         "repo": "radiance-nix",
-        "rev": "0468390574758e9137b354ed26b06b3d52e79829",
+        "rev": "c53ed8c806ed5dd47bd534d0f3e8f0ff0585e611",
         "type": "github"
       },
       "original": {
@@ -1203,16 +1203,16 @@
     "radiance-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796493231,
-        "narHash": "sha256-V0oOUDKWLZGxnFB+r2x6enYIDpKWPHblMWk6JL6sXMw=",
+        "lastModified": 1796917847,
+        "narHash": "sha256-ge7jGaQQzvPjjx0MDFJ3UtxA0JXbi4Qh1Rue15sy5iU=",
         "ref": "HEAD",
-        "rev": "63965a4e2c146b131a54d2e28e8e4b3ab8fabc86",
+        "rev": "acd90986892f8c6da16342989a24fc4850191d2a",
         "shallow": true,
         "type": "git",
         "url": "https://codeberg.org/StillDeadcode/radiance"
       },
       "original": {
-        "rev": "63965a4e2c146b131a54d2e28e8e4b3ab8fabc86",
+        "rev": "acd90986892f8c6da16342989a24fc4850191d2a",
         "shallow": true,
         "type": "git",
         "url": "https://codeberg.org/StillDeadcode/radiance"
