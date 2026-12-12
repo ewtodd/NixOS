@@ -34,19 +34,6 @@ let
     '';
   };
 
-  projectAgentTools = [
-    config.nix.package
-    pkgs.ripgrep
-    pkgs.fd
-    pkgs.jq
-    pkgs.gawk
-    pkgs.diffutils
-    pkgs.less
-    pkgs.curl
-    pkgs.gnutar
-    pkgs.gzip
-    pkgs.python3
-  ];
   projectAgents = {
     ricky = "soa-ricky";
     markets = "soa-markets";
@@ -276,7 +263,6 @@ in
             require_mention = true;
             read_unmentioned = true;
           };
-          extraPackages = projectAgentTools;
           settings.gateway = {
             group_sessions_per_user = false;
           };
@@ -296,7 +282,6 @@ in
           workingDirectory = "/srv/markets";
           environmentFiles = [ config.age.secrets.son-of-anton-markets-env.path ];
           viewerGroup = "soa-viewers";
-          extraPackages = projectAgentTools;
           settings.platforms.signal = {
             require_mention = true;
             read_unmentioned = true;
