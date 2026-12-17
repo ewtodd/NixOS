@@ -139,12 +139,10 @@ in
       logProgress = true;
       deepseek = {
         enable = true;
-        # Shard 6 is Unsloth's engram/ IQ4_NL table stamped as shard 6 of 6 (their set_split.py), not the Q5_K
-        # table `gufo model install` fetches: Engram precision moved no score, and the rows are read from the SSD.
-        model = "/scratch/models/dsv41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf";
+        model = "/scratch/models/dsv41-flash-1214/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf";
         # Lucebox's, gufo's recommended drafter: same acceptance as Unsloth's Q8_0, 2.7 GiB smaller.
-        dsparkModel = "/scratch/models/dsv41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf";
-        mmproj = "/scratch/models/dsv41-flash-1017/mmproj-BF16.gguf";
+        dsparkModel = "/scratch/models/dsv41-flash-1214/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf";
+        mmproj = "/scratch/models/dsv41-flash-1214/mmproj-BF16.gguf";
         # Eight sessions with an 86 GiB cache and the automatic prompt cache (half the free RAM, 9.5 GB) left
         # 2.7 GiB free (2026-12-07), and Radiance, which pins its host pool and wants 4 GiB free, would not start.
         # Two sessions, a 4 GiB prompt cache and an 80 GiB expert cache (~55% of the 146 GiB, most used first)

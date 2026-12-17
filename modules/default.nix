@@ -769,12 +769,12 @@ with lib;
             bounded cache'';
           model = mkOption {
             type = types.str;
-            example = "/scratch/models/dsv41-flash-1017/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1017-UD-IQ2_XXS-00001-of-00006.gguf";
+            example = "/scratch/models/dsv41-flash-1214/UD-IQ2_XXS/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf";
             description = "First shard of the backbone; gufo opens the other shards. The last shard is the Engram table.";
           };
           dsparkModel = mkOption {
             type = types.str;
-            example = "/scratch/models/dsv41-flash-1017/DeepSeek-V4.1-Flash-1017-DSpark-draft-Q2K-Q4K.gguf";
+            example = "/scratch/models/dsv41-flash-1214/DeepSeek-V4.1-Flash-1214-DSpark-draft-Q2K-Q4K.gguf";
             description = "DSpark drafter GGUF (--dspark-model).";
           };
           mmproj = mkOption {
