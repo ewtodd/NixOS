@@ -89,7 +89,7 @@ in
         unitConfig = lib.mkIf (usesDisk inst) { WantsMountsFor = cfg.snapshotDir; };
 
         environment = {
-          HIP_VISIBLE_DEVICES = cfg.devices;
+          HIP_VISIBLE_DEVICES = if inst.devices != null then inst.devices else cfg.devices;
         }
         // inst.extraEnv;
 

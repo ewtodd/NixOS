@@ -7,13 +7,15 @@
 
 # Which model set owns a host's GPUs. On son-of-anton: an unholy instance, a mode of its own name (`hy4`: Hy4
 # flash on both R9700s + the iGPU), or a mode of services.llmMode.modes, a Radiance instance on the R9700s beside
-# a gufo server on the iGPU (`dual`, `heretic`, `image`). On fiona: an eklow instance, a mode of its own name
+# a gufo server on the iGPU (`dual`, `heretic`, `image`) or an unholy instance on the iGPU alone (`mistral`;
+# such an instance has no mode of its own). On fiona: an eklow instance, a mode of its own name
 # (one today, `qwen4`: Qwen 4 35B-A3B on the A770M). The model
 # services do not start on their own; `llm-mode-boot` starts the last selected mode (or the default, also when a
 # redeploy has removed or renamed the recorded one) and
 # `llm-mode <mode>` switches at run time, no redeploy. `llm-mode pause` stops them all and keeps the
-# selection until `llm-mode resume` or a reboot. The unholy instances and the units of `modes` also conflict
-# in systemd, as the eklow instances do with each other, so starting one by hand stops the others.
+# selection until `llm-mode resume` or a reboot. The unholy instances and the units of `modes` they share no mode
+# with also conflict in systemd, as the eklow instances do with each other, so starting one by hand stops the
+# others.
 let
   cfg = config.systemOptions.services.llmMode;
   svc = config.systemOptions.services;
@@ -23,14 +25,20 @@ let
   # eklow's own module (inputs.eklow) declares the instances; modules/services/eklow sets them.
   eklowInstances = config.services.eklow.instances;
 
+  pairedUnits = lib.unique (lib.concatLists (lib.attrValues cfg.modes));
+  unholyUnit = name: "unholy-${name}.service";
   unholyModes = lib.optionalAttrs hasUnholy (
-    lib.mapAttrs (name: _: [ "unholy-${name}.service" ]) svc.unholy.instances
+    lib.mapAttrs (name: _: [ (unholyUnit name) ]) (
+      lib.filterAttrs (name: _: !lib.elem (unholyUnit name) pairedUnits) svc.unholy.instances
+    )
   );
+  # The units that share a mode of `modes` with `unit` (itself included when it is in one).
+  partnersOf =
+    unit: lib.unique (lib.concatLists (lib.filter (lib.elem unit) (lib.attrValues cfg.modes)));
   eklowModes = lib.optionalAttrs hasEklow (
     lib.mapAttrs (name: _: [ "eklow-${name}.service" ]) eklowInstances
   );
   modes = unholyModes // cfg.modes // eklowModes;
-  pairedUnits = lib.unique (lib.concatLists (lib.attrValues cfg.modes));
   allUnits = lib.unique (lib.concatLists (lib.attrValues modes));
   stateFile = "/var/lib/llm-mode/mode";
   pausedFile = "/run/llm-mode/paused";
@@ -204,7 +212,10 @@ in
       }))
       (lib.optionalAttrs (hasUnholy && pairedUnits != [ ]) (
         lib.mapAttrs' (
-          name: _: lib.nameValuePair "unholy-${name}" { conflicts = pairedUnits; }
+          name: _:
+          lib.nameValuePair "unholy-${name}" {
+            conflicts = lib.subtractLists (partnersOf (unholyUnit name)) pairedUnits;
+          }
         ) svc.unholy.instances
       ))
       {

@@ -885,9 +885,9 @@ with lib;
       services.llmMode = {
         enable = mkEnableOption ''
           the `llm-mode <mode>|status` switch between the model sets sharing a host's GPUs, with no
-          redeploy: on son-of-anton each services.unholy instance (all three GPUs) is a mode of its own
-          name and each entry of `modes` a Radiance instance on the R9700s beside a gufo server on the
-          iGPU; on fiona each eklow instance (the A770M) is a mode of its own name'';
+          redeploy: on son-of-anton each services.unholy instance on all three GPUs is a mode of its own
+          name and each entry of `modes` a Radiance instance on the R9700s beside a gufo server or an
+          iGPU-only unholy instance; on fiona each eklow instance (the A770M) is a mode of its own name'';
         modes = mkOption {
           type = types.attrsOf (types.listOf types.str);
           default = { };
@@ -898,8 +898,9 @@ with lib;
             ];
           };
           description = ''
-            Modes made of named units (one per GPU set), beside the unholy and eklow instances' own. The unholy
-            instances conflict with every unit named here.
+            Modes made of named units (one per GPU set), beside the unholy and eklow instances' own. An unholy
+            instance named here runs only in these modes (it gets no mode of its own) and conflicts with the
+            units it shares none with; the other unholy instances conflict with every unit named here.
           '';
         };
         default = mkOption {
@@ -915,10 +916,10 @@ with lib;
       };
       services.unholy = {
         enable = mkEnableOption ''
-          unholy, the DeepSeek-V4-Flash and GLM-5.3-Flash engine across both R9700s and the Strix Halo
-          iGPU, one unholy-<name>.service per instance. Each needs all three GPUs, so the instances conflict
-          with each other and cannot run alongside services.radiance or services.gufoStrix unless
-          services.llmMode switches between them'';
+          unholy, the engine for DeepSeek-V4-Flash, GLM-5.3-Flash and Hy4 flash across both R9700s and the
+          Strix Halo iGPU, and for NemoChonk Nano on the iGPU alone, one unholy-<name>.service per instance.
+          They all use the iGPU, so the instances conflict with each other, and they run alongside
+          services.radiance or services.gufoStrix only under services.llmMode, which switches between them'';
         lanExpose = mkEnableOption "expose the unholy instances on the LAN (bind 0.0.0.0 + open their ports to llmServerClients)";
         devices = mkOption {
           type = types.str;
@@ -959,8 +960,8 @@ with lib;
                   example = "/scratch/dsv4-ve";
                   description = ''
                     Checkpoint directory: native DeepSeek-V4-Flash (config, tokenizer, dense and MXFP4 expert
-                    weights), a GLM-5.3-Flash EXL3 quant or Hy4 flash's FP8 release (its Engram pack in the
-                    sibling directory hy4-flash-engram).
+                    weights), a GLM-5.3-Flash EXL3 quant, Hy4 flash's FP8 release (its Engram pack in the
+                    sibling directory hy4-flash-engram) or NemoChonk Nano's release (Mistral's format).
                   '';
                 };
                 exl3 = mkOption {
@@ -979,6 +980,15 @@ with lib;
                 servedModelName = mkOption {
                   type = types.str;
                   example = "dsv4-flash";
+                };
+                devices = mkOption {
+                  type = types.nullOr types.str;
+                  default = null;
+                  example = "2";
+                  description = ''
+                    HIP_VISIBLE_DEVICES for this instance; null takes services.unholy.devices. NemoChonk Nano
+                    runs on the one device it is given, the iGPU.
+                  '';
                 };
                 port = mkOption {
                   type = types.port;
@@ -1014,7 +1024,8 @@ with lib;
                     Speculative decoding (--spec-drafts; 0 turns it off): DeepSeek-V4-Flash drafts this many
                     tokens per step with its DSpark drafter (~10 GB of experts in the iGPU's share of RAM),
                     GLM-5.3-Flash one with its MTP layer for any value above 0, Hy4 flash up to 5 with its
-                    DFly2 drafter (on card 1). Outputs are exactly what the model would produce without it.
+                    DFly2 drafter (on card 1), NemoChonk Nano up to 3 with its MTP layer. Outputs are exactly
+                    what the model would produce without it.
                   '';
                 };
                 prefixSnapshots = mkOption {
@@ -1023,7 +1034,7 @@ with lib;
                   description = ''
                     Slot-state snapshots kept for prefix caching (--prefix-snapshots), in pinned host memory:
                     ~7 MB each for DeepSeek-V4-Flash, ~148 MB for GLM-5.3-Flash (as many as fit beside the
-                    iGPU's experts). A request that repeats an earlier prefix (the next chat turn, a shared
+                    iGPU's experts), ~28 MB for NemoChonk Nano. A request that repeats an earlier prefix (the next chat turn, a shared
                     system prompt) resumes from the deepest saved page boundary it matches. 0 turns prefix
                     caching off.
                   '';
@@ -1036,7 +1047,8 @@ with lib;
                     snapshotDir, preallocated at start and removed at exit. When fewer than two RAM snapshots
                     are free, the least recently used one is written to disk; a request that matches a disk
                     snapshot waits for it to be read back (~0.1 s for GLM-5.3-Flash's 148 MB at 1.6 GB/s).
-                    Outputs are exactly as with RAM snapshots only. 0 turns the disk tier off.
+                    Outputs are exactly as with RAM snapshots only. 0 turns the disk tier off. NemoChonk Nano has
+                    no disk tier yet (unholy ignores the flag for it).
                   '';
                 };
                 extraEnv = mkOption {
