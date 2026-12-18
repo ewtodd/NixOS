@@ -28,6 +28,8 @@ in
     services.nodeExporter.enable = true;
     services.scheduledReboot.enable = true;
     services.scheduledReboot.calendar = "Sun *-*-* 05:00:00";
+    # Cold storage on anton's tank (retired model weights): copy back to /scratch to serve from them.
+    services.nfs.client.mounts."/cold" = "10.0.0.3:/tank/son-of-anton";
     services.unholy = {
       enable = true;
       lanExpose = true;

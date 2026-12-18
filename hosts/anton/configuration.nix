@@ -30,6 +30,11 @@ in
         client = "10.0.0.4";
         uid = 1003;
       };
+      # son-of-anton's cold storage (storage.nix); its files belong to anton here.
+      exports."/tank/son-of-anton" = {
+        client = "10.0.0.5";
+        uid = 1000;
+      };
     };
     services.scheduledReboot.enable = true;
     services.scheduledReboot.calendar = "Sun *-*-* 05:15:00";

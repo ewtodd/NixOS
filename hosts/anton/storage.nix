@@ -25,6 +25,27 @@
     '';
   };
 
+  # son-of-anton's cold storage: retired model weights it may want back, mounted
+  # there over NFS at /cold. The quota keeps them from crowding out the backups;
+  # resize here, not with `zfs set` (the unit re-sets it on every start).
+  systemd.services.tank-son-of-anton = {
+    description = "tank/son-of-anton dataset";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "zfs-mount.service" ];
+    before = [ "nfs-server.service" ];
+    path = [ config.boot.zfs.package ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      zfs list -H -o name tank/son-of-anton > /dev/null 2>&1 || zfs create tank/son-of-anton
+      zfs set quota=1T recordsize=1M compression=lz4 tank/son-of-anton
+      [ "$(zfs get -H -o value mounted tank/son-of-anton)" = yes ]
+      install -d -o anton -g users -m 0755 /tank/son-of-anton
+    '';
+  };
+
   # A scrub reads every allocated block and repairs anything raidz2 can
   # reconstruct. This is what turns silent corruption into a non-event.
   services.zfs.autoScrub = {
