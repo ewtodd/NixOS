@@ -105,6 +105,12 @@ let
 
         # These are used drives; a rising reallocated count is the early warning
         # that matters, and it is invisible to every ZFS metric above.
+        # A drive is its serial: the sdX letters change between boots (every drive
+        # has been sda through sde), and a letter in the label set would split a
+        # drive's history into a new series each time. The current letter is in
+        # smart_device_info only.
+        echo "# HELP smart_device_info The drive's current device node and model (value 1)."
+        echo "# TYPE smart_device_info gauge"
         echo "# HELP smart_health_ok 1 if the drive self-assessment passes."
         echo "# TYPE smart_health_ok gauge"
         echo "# HELP smart_temperature_celsius Drive temperature."
@@ -115,13 +121,14 @@ let
           [ -n "$j" ] || continue
           echo "$j" | jq -r --arg d "$(basename "$dev")" '
             (.serial_number // "unknown") as $s |
-            [ "smart_health_ok{device=\"\($d)\",serial=\"\($s)\"} \(if .smart_status.passed then 1 else 0 end)",
-              "smart_temperature_celsius{device=\"\($d)\",serial=\"\($s)\"} \(.temperature.current // 0)",
-              "smart_power_on_hours{device=\"\($d)\",serial=\"\($s)\"} \(.power_on_time.hours // 0)"
+            [ "smart_device_info{serial=\"\($s)\",device=\"\($d)\",model=\"\(.model_name // "unknown")\"} 1",
+              "smart_health_ok{serial=\"\($s)\"} \(if .smart_status.passed then 1 else 0 end)",
+              "smart_temperature_celsius{serial=\"\($s)\"} \(.temperature.current // 0)",
+              "smart_power_on_hours{serial=\"\($s)\"} \(.power_on_time.hours // 0)"
             ] + [
               (.ata_smart_attributes.table // [])[] |
               select(.id == 5 or .id == 197 or .id == 198 or .id == 199) |
-              "smart_attribute_raw{device=\"\($d)\",serial=\"\($s)\",name=\"\(.name)\"} \(.raw.value)"
+              "smart_attribute_raw{serial=\"\($s)\",name=\"\(.name)\"} \(.raw.value)"
             ] | .[]
           ' 2>/dev/null
         done

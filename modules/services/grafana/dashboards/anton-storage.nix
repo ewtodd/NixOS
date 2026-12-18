@@ -542,8 +542,10 @@
             type = "prometheus";
             uid = "prometheus";
           };
-          expr = "smart_temperature_celsius{instance=\"anton\"}";
-          legendFormat = "{{device}} {{serial}}";
+          # By serial: the sdX letters move between boots; this also joins the
+          # series recorded under the old per-letter labels.
+          expr = "max by (serial) (smart_temperature_celsius{instance=\"anton\"})";
+          legendFormat = "{{serial}}";
           refId = "A";
         }
       ];
@@ -613,8 +615,9 @@
             type = "prometheus";
             uid = "prometheus";
           };
-          expr = "zfs_vdev_errors{pool=\"tank\",vdev=~\"ata-.*\"}";
-          legendFormat = "{{vdev}} {{type}}";
+          # The by-id vdev name ends in the drive's serial, the SMART panels' label.
+          expr = "label_replace(zfs_vdev_errors{pool=\"tank\",vdev=~\"ata-.*\"}, \"serial\", \"$1\", \"vdev\", \"ata-.*_([^_]+)\")";
+          legendFormat = "{{serial}} {{type}}";
           refId = "A";
         }
       ];
@@ -679,8 +682,8 @@
             type = "prometheus";
             uid = "prometheus";
           };
-          expr = "smart_attribute_raw{instance=\"anton\"}";
-          legendFormat = "{{device}} {{name}}";
+          expr = "max by (serial, name) (smart_attribute_raw{instance=\"anton\"})";
+          legendFormat = "{{serial}} {{name}}";
           refId = "A";
         }
       ];
@@ -741,8 +744,8 @@
             type = "prometheus";
             uid = "prometheus";
           };
-          expr = "smart_power_on_hours{instance=\"anton\"}";
-          legendFormat = "{{device}} {{serial}}";
+          expr = "max by (serial) (smart_power_on_hours{instance=\"anton\"})";
+          legendFormat = "{{serial}}";
           refId = "A";
         }
       ];
