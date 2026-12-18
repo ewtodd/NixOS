@@ -2,11 +2,11 @@
 {
   boot.zfs.extraPools = [ "tank" ];
 
-  # Media's fixed 4 TiB of tank: the quota keeps rips from filling the pool
-  # the backups land on, the reservation keeps backups from squeezing out the
-  # rips. The unit re-sets both on every start, so resize here, not with
-  # `zfs set`. No com.sun:auto-snapshot on purpose: snapshots would pin a
-  # deleted rip's space against the quota for three months.
+  # Media's 4 TiB cap on tank: the quota keeps rips from filling the pool the
+  # backups land on. No reservation (it held 4 TiB of an empty dataset), so
+  # media takes space only as it fills. The unit re-sets both on every start,
+  # so resize here, not with `zfs set`. No com.sun:auto-snapshot on purpose:
+  # snapshots would pin a deleted rip's space against the quota for three months.
   systemd.services.tank-media = {
     description = "tank/media dataset";
     wantedBy = [ "multi-user.target" ];
@@ -18,7 +18,7 @@
     };
     script = ''
       zfs list -H -o name tank/media > /dev/null 2>&1 || zfs create tank/media
-      zfs set quota=4T reservation=4T recordsize=1M tank/media
+      zfs set quota=4T reservation=none recordsize=1M tank/media
       # Unmounted, install would create /tank/media on the root disk instead.
       [ "$(zfs get -H -o value mounted tank/media)" = yes ]
       install -d -o anton -g users -m 0755 /tank/media
