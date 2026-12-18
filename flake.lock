@@ -1665,11 +1665,11 @@
         "therock-sdk": "therock-sdk_2"
       },
       "locked": {
-        "lastModified": 1797575364,
-        "narHash": "sha256-FHxAu25+fPZTJbwH3yp78FqsQLBgd8vC9T1Kx3wXsAQ=",
+        "lastModified": 1797610956,
+        "narHash": "sha256-ZVH5a00KlT8tiY3hKBoe79q3tWpKLEmrb9M1JgcEdOQ=",
         "owner": "ewtodd",
         "repo": "unholy",
-        "rev": "2c8d1ca96a303333916375a275c74e91bb71c7d7",
+        "rev": "b55eef5f970226562e1445f0946c9c18ad12efae",
         "type": "github"
       },
       "original": {
