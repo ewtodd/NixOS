@@ -354,7 +354,7 @@ in
               };
             };
             # llm-mode mistral: unholy on the iGPU beside Radiance, NemoChonk Nano at 1M context; low, high (its default) or
-            # max, no thinking-off. Text only (its vision encoder is not loaded).
+            # max, no thinking-off; images (its Pixtral encoder).
             "nemochonk-nano" = {
               name = "NemoChonk Nano";
               variants = {
@@ -373,7 +373,10 @@ in
                 output = 131072;
               };
               modalities = {
-                input = [ "text" ];
+                input = [
+                  "text"
+                  "image"
+                ];
                 output = [ "text" ];
               };
             };

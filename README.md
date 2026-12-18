@@ -143,7 +143,7 @@ The fleet distributes inference and gateway services across dedicated hosts:
     80 GiB cache, DSpark drafts, two sessions at 1M context
   - **mistral** — Radiance's Qwen4-35B-A3B on the R9700s as in dual; beside it **unholy** (:8280,
     github.com/ewtodd/unholy): Mistral's NemoChonk Nano (95B-A7B, the release's MXFP4 experts) on the
-    Strix Halo iGPU alone, 1M context, MTP drafts, ~1,700-2,000 tok/s prefill, text only for now
+    Strix Halo iGPU alone, 1M context, MTP drafts, images, ~1,700-2,000 tok/s prefill
   - **heretic**, **image** — Radiance on the R9700s beside gufo's Qwen4-35B-A3B on the iGPU (:8050;
     Unsloth UD-Q4_K_XL with RadixArk's DFlash2 drafter and the vision projector, four sessions at
     the native 1M context sharing demand-mapped K/V): Gemma 4 31B heretic-ara (:8110; int8, refusals

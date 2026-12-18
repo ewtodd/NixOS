@@ -66,9 +66,9 @@ in
         ];
       };
       # NemoChonk Nano (mistralai/NemoChonk-Nano-95B-A7B-Preview, 2026-12): the release's MXFP4 experts and bf16
-      # weights (59.8 GB) and a 1M-token pool on the iGPU alone, 75 GB of GTT with these flags (2026-12-18),
-      # beside Radiance's Qwen 4 on the R9700s in llm-mode mistral. Up to 3 drafts per step from its MTP layer.
-      # unholy has no disk tier for its snapshots yet.
+      # weights (59.8 GB), its Pixtral vision encoder (3.3 GB; images) and a 1M-token pool on the iGPU alone, 79.3 GB
+      # of GTT with these flags (2026-12-18), beside Radiance's Qwen 4 on the R9700s in llm-mode mistral. Up to 3
+      # drafts per step from its MTP layer. unholy has no disk tier for its snapshots yet.
       instances.nemochonk = {
         model = "/scratch/models/nemochonk-nano-95b-a7b-preview";
         servedModelName = "nemochonk-nano";
