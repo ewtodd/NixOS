@@ -353,6 +353,30 @@ in
                 output = [ "text" ];
               };
             };
+            # llm-mode mistral: unholy on the iGPU beside Radiance, NemoChonk Nano at 1M context; low, high (its default) or
+            # max, no thinking-off. Text only (its vision encoder is not loaded).
+            "nemochonk-nano" = {
+              name = "NemoChonk Nano";
+              variants = {
+                max = {
+                  reasoningEffort = "max";
+                };
+                high = {
+                  reasoningEffort = "high";
+                };
+                low = {
+                  reasoningEffort = "low";
+                };
+              };
+              limit = {
+                context = 1048576;
+                output = 131072;
+              };
+              modalities = {
+                input = [ "text" ];
+                output = [ "text" ];
+              };
+            };
             # gufo on the Strix Halo iGPU in llm-modes heretic and image: Qwen 4 35B-A3B at its native 1M context, thinking off, low,
             # high (its default) or xhigh. Full id: eklow serves the same bare name.
             "gufo/qwen4-35b-a3b" = {

@@ -65,6 +65,22 @@ in
           "--routing-log /work/unholy-snapshots/hy4/routing-log.txt"
         ];
       };
+      # NemoChonk Nano (mistralai/NemoChonk-Nano-95B-A7B-Preview, 2026-12): the release's MXFP4 experts and bf16
+      # weights (59.8 GB) and a 1M-token pool on the iGPU alone, 75 GB of GTT with these flags (2026-12-18),
+      # beside Radiance's Qwen 4 on the R9700s in llm-mode mistral. Up to 3 drafts per step from its MTP layer.
+      # unholy has no disk tier for its snapshots yet.
+      instances.nemochonk = {
+        model = "/scratch/models/nemochonk-nano-95b-a7b-preview";
+        servedModelName = "nemochonk-nano";
+        port = 8280;
+        devices = "2";
+        kvTokens = 1048576;
+        maxModelLen = 1048576;
+        maxNumSeqs = 8;
+        maxBatchTokens = 4096;
+        specDrafts = 3;
+        prefixSnapshots = 32;
+      };
     };
     services.radiance = {
       enable = true;
@@ -72,10 +88,11 @@ in
       instances = {
         # Qwen 4 35B-A3B (StillDeadcode/qwen4-35b-a3b-iq8r-rtn): rotated int8 trunk and experts, RadixArk's DFlash2
         # drafter merged in, vision. In llm-mode dual it runs beside gufo's DeepSeek-V4.1-Flash, which streams its
-        # experts through most of the RAM, so it pins little: the 19 GiB PLE n-gram table is read from the
-        # container, the token embedding stays on the cards and the checkpoints go to /work. One 1M-token bf16
-        # sequence (11.2 GiB of K/V a card) leaves the experts 14.0 of their 15.3 GiB a card; the host pool holds
-        # the rest, which would otherwise be read from the NVMe as needed.
+        # experts through most of the RAM (in mistral beside unholy's NemoChonk Nano, 75 GB of it), so it pins
+        # little: the 19 GiB PLE n-gram table is read from the container, the token embedding stays on the cards
+        # and the checkpoints go to /work. One 1M-token bf16 sequence (11.2 GiB of K/V a card) leaves the experts
+        # 14.0 of their 15.3 GiB a card; the host pool holds the rest, which would otherwise be read from the NVMe
+        # as needed.
         qwen4 = {
           model = "/scratch/models/rad/qwen4-35b-a3b-iq8r-df2/qwen4-35b-a3b-iq8r-df2.rad";
           servedModelName = "qwen4-35b-a3b";
@@ -158,6 +175,10 @@ in
         dual = [
           "radiance-qwen4.service"
           "gufo-deepseek.service"
+        ];
+        mistral = [
+          "radiance-qwen4.service"
+          "unholy-nemochonk.service"
         ];
         heretic = [
           "radiance-heretic.service"

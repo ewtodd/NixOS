@@ -46,8 +46,9 @@ Hosts:
 - **tony** - living room kiosk: niri + Firefox kiosk on 4K 30 Hz, landing page of
   stream/site tiles, nightly 04:00 reboot to drop stale cookies
 - **son-of-anton** - LLM inference, one `llm-mode` at a time: Hy4 flash (unholy),
-  Qwen4-35B-A3B (Radiance) + DeepSeek-V4.1-Flash (gufo), or Radiance serving Gemma 4 31B
-  heretic-ara or Qwen-Image 2.1 Turbo beside Qwen4-35B-A3B (gufo)
+  Qwen4-35B-A3B (Radiance) + DeepSeek-V4.1-Flash (gufo), Qwen4-35B-A3B (Radiance) + NemoChonk Nano
+  (unholy), or Radiance serving Gemma 4 31B heretic-ara or Qwen-Image 2.1 Turbo beside Qwen4-35B-A3B
+  (gufo)
 - **fiona** - small-model inference on an Arc A770M (16 GB) and its Iris Xe iGPU: eklow for fiona's
   chat model, EmbeddingGemma 2 embeddings and reranking, and
   llama.cpp (Vulkan) for title generation, behind maitred
@@ -132,7 +133,7 @@ This is especially useful for git-versioned packages like niri, quickshell, and 
 ## AI Infrastructure
 The fleet distributes inference and gateway services across dedicated hosts:
 - **son-of-anton** (2x AMD R9700 Pro 32GB + Strix Halo iGPU) serves one mode at a time;
-  `llm-mode dual|heretic|hy4|image|status` switches between them without a redeploy:
+  `llm-mode dual|heretic|hy4|image|mistral|status` switches between them without a redeploy:
   - **dual** (the default) — **[Radiance](https://codeberg.org/StillDeadcode/radiance)** 2.9
     (:8100): Qwen4-35B-A3B (rotated int8, RadixArk's DFlash2 drafter merged in) tensor-parallel
     across the R9700s, its native 1M context, bf16 KV; built from source by
@@ -140,6 +141,9 @@ The fleet distributes inference and gateway services across dedicated hosts:
     pins. Beside it **[gufo](https://github.com/gufo-org/gufo)** (:8051): DeepSeek-V4.1-Flash
     1214 (Unsloth UD-IQ2_XXS) on the Strix Halo iGPU, its routed experts streamed from the NVMe through a
     80 GiB cache, DSpark drafts, two sessions at 1M context
+  - **mistral** — Radiance's Qwen4-35B-A3B on the R9700s as in dual; beside it **unholy** (:8280,
+    github.com/ewtodd/unholy): Mistral's NemoChonk Nano (95B-A7B, the release's MXFP4 experts) on the
+    Strix Halo iGPU alone, 1M context, MTP drafts, ~1,700-2,000 tok/s prefill, text only for now
   - **heretic**, **image** — Radiance on the R9700s beside gufo's Qwen4-35B-A3B on the iGPU (:8050;
     Unsloth UD-Q4_K_XL with RadixArk's DFlash2 drafter and the vision projector, four sessions at
     the native 1M context sharing demand-mapped K/V): Gemma 4 31B heretic-ara (:8110; int8, refusals

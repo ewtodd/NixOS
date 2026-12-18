@@ -68,6 +68,7 @@ let
           "radiance"
           "gufo-qwen4"
           "gufo-deepseek"
+          "unholy-nemochonk"
         ];
       }
     ];
@@ -80,7 +81,15 @@ let
         idle_timeout_secs = 3600;
         slots = 8;
       };
-      # Qwen 4 35B-A3B in llm-mode dual.
+      # NemoChonk Nano in llm-mode mistral, on the iGPU alone. A cold 1M-token prefill is ~10 min or more before the
+      # first token (~1,700 tok/s at 65k, falling with depth).
+      unholy-nemochonk = {
+        base_url = "http://${sonOfAnton}:8280/v1";
+        timeout_secs = 3600;
+        idle_timeout_secs = 3600;
+        slots = 8;
+      };
+      # Qwen 4 35B-A3B in llm-mode dual and mistral.
       radiance = {
         base_url = "http://${sonOfAnton}:8100/v1";
         timeout_secs = 1800;
@@ -155,6 +164,15 @@ let
         ];
       }
       {
+        name = "mistral";
+        label = "Qwen 4 35B-A3B and NemoChonk Nano";
+        host = "son-of-anton";
+        upstreams = [
+          "radiance"
+          "unholy-nemochonk"
+        ];
+      }
+      {
         name = "heretic";
         label = "Gemma 4 31B heretic-ara";
         host = "son-of-anton";
@@ -179,12 +197,12 @@ let
         upstreams = [ "eklow" ];
       }
     ];
-    # reasoning_efforts: what each server takes (unholy: none/high for Hy4 flash; gufo: none/low/high/max for
-    # DeepSeek-V4.1-Flash; Radiance, gufo and eklow take Qwen 4's none/low/high/xhigh). "high" is each model's normal
-    # thinking whichever one "auto" lands on. tier: Hy4 flash and Qwen 4 35B-A3B on Radiance (never up together:
-    # llm-mode hy4 against dual), then DeepSeek-V4.1-Flash, which "auto" reaches in llm-mode dual only once
-    # Radiance's eight slots are full, then Qwen 4 35B-A3B on gufo's iGPU (heretic and image modes), then eklow on
-    # fiona, which is up when son-of-anton is not.
+    # reasoning_efforts: what each server takes (unholy: none/high for Hy4 flash, low/high/max for NemoChonk Nano;
+    # gufo: none/low/high/max for DeepSeek-V4.1-Flash; Radiance, gufo and eklow take Qwen 4's none/low/high/xhigh).
+    # "high" is each model's normal thinking whichever one "auto" lands on. tier: Hy4 flash and Qwen 4 35B-A3B on
+    # Radiance (never up together: llm-mode hy4 against dual and mistral), then DeepSeek-V4.1-Flash or NemoChonk
+    # Nano, which "auto" reaches in llm-mode dual or mistral only once Radiance's eight slots are full, then Qwen 4
+    # 35B-A3B on gufo's iGPU (heretic and image modes), then eklow on fiona, which is up when son-of-anton is not.
     models = [
       {
         # Hy4 flash's template knows two efforts: no thinking (none, its no_think) and high.
@@ -221,6 +239,27 @@ let
         ];
         default_reasoning_effort = "high";
         effort_aliases = {
+          minimal = "low";
+          medium = "high";
+          xhigh = "max";
+        };
+        tier = 2;
+      }
+      {
+        # Mistral's v15 format knows three efforts, low, high and max; thinking cannot be turned off.
+        id = "unholy/nemochonk-nano";
+        upstream = "unholy-nemochonk";
+        upstream_model = "nemochonk-nano";
+        display_name = "NemoChonk Nano";
+        context_length = 1048576;
+        reasoning_efforts = [
+          "low"
+          "high"
+          "max"
+        ];
+        default_reasoning_effort = "high";
+        effort_aliases = {
+          none = "low";
           minimal = "low";
           medium = "high";
           xhigh = "max";

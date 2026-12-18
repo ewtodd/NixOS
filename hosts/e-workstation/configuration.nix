@@ -401,7 +401,7 @@ in
           models = {
             # The description is what fiona reads when she picks a worker's model (relay send's model).
             "auto".description =
-              "maitred picks the strongest son-of-anton model serving (in dual mode Radiance's Qwen 4, then DeepSeek-V4.1-Flash while Radiance's slots are busy); it can fall back to eklow if son-of-anton goes down";
+              "maitred picks the strongest son-of-anton model serving (in dual mode Radiance's Qwen 4, then DeepSeek-V4.1-Flash while Radiance's slots are busy; in mistral mode NemoChonk Nano in DeepSeek's place); it can fall back to eklow if son-of-anton goes down";
             # Hy4 flash: no thinking (none) or high.
             "unholy/hy4-flash" = {
               reasoning_effort = "high";
@@ -415,6 +415,15 @@ in
               reasoning_effort = "high";
               reasoning_efforts = [
                 "none"
+                "low"
+                "high"
+                "max"
+              ];
+            };
+            # llm-mode mistral: NemoChonk Nano on unholy (the iGPU), low, high (its default) or max; no thinking-off.
+            "unholy/nemochonk-nano" = {
+              reasoning_effort = "high";
+              reasoning_efforts = [
                 "low"
                 "high"
                 "max"
