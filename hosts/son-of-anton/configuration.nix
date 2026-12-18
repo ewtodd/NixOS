@@ -40,7 +40,8 @@ in
       # an address cleared: 10-20, 10-24, 11-07) and runs a 20 C hotspot gap vs 14 at equal power. If the
       # cards move between ports, this order has to follow the ASRock.
       devices = "0,1,2";
-      # The SATA RAID 0, not the NVMe (/scratch).
+      # The persistent prefix stores, one per instance (150 GB and 30 days each by default): the SATA RAID 0, not
+      # the NVMe (/scratch).
       snapshotDir = "/work/unholy-snapshots";
       # Hy4 flash (Tencent, 2026-11): the FP8 release's dense weights, its Engram pack beside it
       # (/scratch/models/hy4-flash-engram). Routed experts (2026-12-02): the release's FP8 for the hot ones on the
@@ -58,8 +59,7 @@ in
         maxBatchTokens = 2048;
         specDrafts = 5;
         prefixSnapshots = 64;
-        diskSnapshots = 256;
-        # --routing-log: the experts each run picks, kept beside its disk snapshots; half of the next start's
+        # --routing-log: the experts each run picks, kept beside its prefix store; half of the next start's
         # placement of hot experts on the cards (the other half the package's profile).
         extraFlags = [
           "--apu-experts-gguf /scratch/models/hy4-flash-angelslim/Hy4-flash-SPARK-4Bit.gguf"
@@ -70,7 +70,7 @@ in
       # NemoChonk Nano (mistralai/NemoChonk-Nano-95B-A7B-Preview, 2026-12): the release's MXFP4 experts and bf16
       # weights (59.8 GB), its Pixtral vision encoder (3.3 GB; images) and a 1M-token pool on the iGPU alone, 79.3 GB
       # of GTT with these flags (2026-12-18), beside Radiance's Qwen 4 on the R9700s in llm-mode mistral. Up to 3
-      # drafts per step from its MTP layer. unholy has no disk tier for its snapshots yet.
+      # drafts per step from its MTP layer.
       instances.nemochonk = {
         model = "/scratch/models/nemochonk-nano-95b-a7b-preview";
         servedModelName = "nemochonk-nano";

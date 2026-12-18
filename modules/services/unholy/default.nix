@@ -14,7 +14,7 @@ let
   unitName = name: "unholy-${name}";
   units = map (name: "${unitName name}.service") (lib.attrNames cfg.instances);
 
-  usesDisk = inst: cfg.snapshotDir != null && inst.diskSnapshots > 0;
+  usesStore = inst: cfg.snapshotDir != null && inst.cacheGB > 0;
 
   serveArgs =
     name: inst:
@@ -30,11 +30,11 @@ let
       "--prefix-snapshots ${toString inst.prefixSnapshots}"
       "--spec-drafts ${toString inst.specDrafts}"
     ]
-    ++ lib.optionals (inst.exl3 != null) [ "--exl3 ${inst.exl3}" ]
     ++ lib.optionals (inst.profile != null) [ "--profile ${inst.profile}" ]
-    ++ lib.optionals (usesDisk inst) [
+    ++ lib.optionals (usesStore inst) [
       "--snapshot-dir ${cfg.snapshotDir}/${name}"
-      "--disk-snapshots ${toString inst.diskSnapshots}"
+      "--cache-gb ${toString inst.cacheGB}"
+      "--cache-days ${toString inst.cacheDays}"
     ]
     ++ inst.extraFlags;
 in
@@ -51,11 +51,6 @@ in
           services.unholy uses both R9700s and the Strix Halo iGPU; run
           services.radiance / services.gufoStrix only under services.llmMode (which switches between them).
         '';
-      }
-      {
-        assertion =
-          cfg.snapshotDir != null || lib.all (inst: inst.diskSnapshots == 0) (lib.attrValues cfg.instances);
-        message = "services.unholy: diskSnapshots needs snapshotDir.";
       }
     ];
 
@@ -84,9 +79,9 @@ in
         wantedBy = [ "multi-user.target" ];
         conflicts = lib.remove "${unitName name}.service" units;
         # Wants, not Requires: if the file system fails to mount, the instance still starts, and unholy
-        # serves without the disk tier because it cannot create the directory under the bare, root-owned
-        # mountpoint. Its snapshots never land on the root disk.
-        unitConfig = lib.mkIf (usesDisk inst) { WantsMountsFor = cfg.snapshotDir; };
+        # serves without the prefix store because it cannot create the directory under the bare, root-owned
+        # mountpoint. Its entries never land on the root disk.
+        unitConfig = lib.mkIf (usesStore inst) { WantsMountsFor = cfg.snapshotDir; };
 
         environment = {
           HIP_VISIBLE_DEVICES = if inst.devices != null then inst.devices else cfg.devices;
@@ -101,8 +96,9 @@ in
           Restart = "always";
           RestartSec = 5;
           TimeoutStartSec = "10min";
-          # SIGTERM stops the HTTP server and the engine; the weights are freed by process exit.
-          TimeoutStopSec = 60;
+          # SIGTERM stops the HTTP server and the engine, which writes the prefix store's queued entries (up
+          # to 60 s); the weights are freed by process exit.
+          TimeoutStopSec = 120;
           User = cfg.user;
           SupplementaryGroups = [
             "video"

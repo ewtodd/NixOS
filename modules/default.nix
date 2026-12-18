@@ -916,8 +916,8 @@ with lib;
       };
       services.unholy = {
         enable = mkEnableOption ''
-          unholy, the engine for DeepSeek-V4-Flash, GLM-5.3-Flash and Hy4 flash across both R9700s and the
-          Strix Halo iGPU, and for NemoChonk Nano on the iGPU alone, one unholy-<name>.service per instance.
+          unholy, the engine for Hy4 flash across both R9700s and the Strix Halo iGPU, and for NemoChonk Nano
+          on the iGPU alone, one unholy-<name>.service per instance.
           They all use the iGPU, so the instances conflict with each other, and they run alongside
           services.radiance or services.gufoStrix only under services.llmMode, which switches between them'';
         lanExpose = mkEnableOption "expose the unholy instances on the LAN (bind 0.0.0.0 + open their ports to llmServerClients)";
@@ -944,9 +944,9 @@ with lib;
           default = null;
           example = "/work/unholy-snapshots";
           description = ''
-            Directory for the instances' disk snapshots (see diskSnapshots), each instance in a subdirectory
-            named after it (--snapshot-dir). unholy creates it; if it cannot (the file system did not mount),
-            the instance serves without the disk tier. Null turns the disk tier off.
+            Directory for the instances' persistent prefix stores (see cacheGB), each instance in a
+            subdirectory named after it (--snapshot-dir). unholy creates it; if it cannot (the file system did
+            not mount), the instance serves without the store. Null turns the stores off.
           '';
         };
         instances = mkOption {
@@ -957,17 +957,11 @@ with lib;
               options = {
                 model = mkOption {
                   type = types.str;
-                  example = "/scratch/dsv4-ve";
+                  example = "/scratch/models/hy4-flash-fp8";
                   description = ''
-                    Checkpoint directory: native DeepSeek-V4-Flash (config, tokenizer, dense and MXFP4 expert
-                    weights), a GLM-5.3-Flash EXL3 quant, Hy4 flash's FP8 release (its Engram pack in the
-                    sibling directory hy4-flash-engram) or NemoChonk Nano's release (Mistral's format).
+                    Checkpoint directory: Hy4 flash's FP8 release (its Engram pack in the sibling directory
+                    hy4-flash-engram) or NemoChonk Nano's release (Mistral's format).
                   '';
-                };
-                exl3 = mkOption {
-                  type = types.nullOr types.str;
-                  default = null;
-                  description = "DeepSeek-V4-Flash: an EXL3 quant whose routed experts replace the native MXFP4 ones. Null serves the native experts.";
                 };
                 profile = mkOption {
                   type = types.nullOr types.str;
@@ -979,7 +973,7 @@ with lib;
                 };
                 servedModelName = mkOption {
                   type = types.str;
-                  example = "dsv4-flash";
+                  example = "hy4-flash";
                 };
                 devices = mkOption {
                   type = types.nullOr types.str;
@@ -1021,11 +1015,9 @@ with lib;
                   type = types.ints.between 0 5;
                   default = 0;
                   description = ''
-                    Speculative decoding (--spec-drafts; 0 turns it off): DeepSeek-V4-Flash drafts this many
-                    tokens per step with its DSpark drafter (~10 GB of experts in the iGPU's share of RAM),
-                    GLM-5.3-Flash one with its MTP layer for any value above 0, Hy4 flash up to 5 with its
-                    DFly2 drafter (on card 1), NemoChonk Nano up to 3 with its MTP layer. Outputs are exactly
-                    what the model would produce without it.
+                    Speculative decoding (--spec-drafts; 0 turns it off): Hy4 flash drafts up to 5 tokens per
+                    step with its DFly2 drafter (on card 1), NemoChonk Nano up to 3 with its MTP layer. Outputs
+                    are exactly what the model would produce without it.
                   '';
                 };
                 prefixSnapshots = mkOption {
@@ -1033,23 +1025,28 @@ with lib;
                   default = 128;
                   description = ''
                     Slot-state snapshots kept for prefix caching (--prefix-snapshots), in pinned host memory:
-                    ~7 MB each for DeepSeek-V4-Flash, ~148 MB for GLM-5.3-Flash (as many as fit beside the
-                    iGPU's experts), ~28 MB for NemoChonk Nano. A request that repeats an earlier prefix (the next chat turn, a shared
-                    system prompt) resumes from the deepest saved page boundary it matches. 0 turns prefix
-                    caching off.
+                    ~18 MB each for Hy4 flash, ~28 MB for NemoChonk Nano. A request that repeats an earlier
+                    prefix (the next chat turn, a shared system prompt) resumes from the deepest saved page
+                    boundary it matches. 0 turns prefix caching off.
                   '';
                 };
-                diskSnapshots = mkOption {
+                cacheGB = mkOption {
                   type = types.ints.unsigned;
-                  default = 0;
+                  default = 150;
                   description = ''
-                    Snapshots kept on disk behind the RAM ones (--disk-snapshots), in one file under
-                    snapshotDir, preallocated at start and removed at exit. When fewer than two RAM snapshots
-                    are free, the least recently used one is written to disk; a request that matches a disk
-                    snapshot waits for it to be read back (~0.1 s for GLM-5.3-Flash's 148 MB at 1.6 GB/s).
-                    Outputs are exactly as with RAM snapshots only. 0 turns the disk tier off. NemoChonk Nano has
-                    no disk tier yet (unholy ignores the flag for it).
+                    The persistent prefix store under snapshotDir/<name> (--cache-gb): as a request finishes,
+                    its KV pages and its deepest snapshot are written there (one file each), so a prefix
+                    outlives the KV pool, the RAM snapshots and the process (restarts, llm-mode switches,
+                    deploys); a request whose prefix is only on disk reads it back (a few seconds for 400k
+                    tokens, against minutes to prefill them). Entries are kept for the checkpoint and the
+                    flags that change cached values, across builds. Past this many GB the least recently used
+                    entries go. 0 turns the store off for this instance.
                   '';
+                };
+                cacheDays = mkOption {
+                  type = types.ints.positive;
+                  default = 30;
+                  description = "Prefix-store entries unused for this many days are deleted (--cache-days).";
                 };
                 extraEnv = mkOption {
                   type = types.attrsOf types.str;
