@@ -1708,11 +1708,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797874567,
-        "narHash": "sha256-3FvWRhD8YnVHpqXCytnPP3fE8JvCpU1Uyh/iLnFxjQU=",
+        "lastModified": 1797970165,
+        "narHash": "sha256-/em95lfSVbO8ANwzH8bIKbkY1SYnG1LH+p+GL89/CHI=",
         "owner": "ewtodd",
         "repo": "website",
-        "rev": "71d3fcb7c2e281e6a0c7ee6468e4543e09948c48",
+        "rev": "14cb4ba1a1c781cd6324cfbcc8239eeb5da6de07",
         "type": "github"
       },
       "original": {
