@@ -247,11 +247,11 @@
     "curriculum-vitae": {
       "flake": false,
       "locked": {
-        "lastModified": 1792612037,
-        "narHash": "sha256-D6fK6qttAGSm4PdxDmFZ8sWm32/aTFM5C5JyntytNvY=",
+        "lastModified": 1797873727,
+        "narHash": "sha256-usSHPJb2Xo8nrT/zjdiroK8yniUSxMVhRZ9JlQ6MnDs=",
         "owner": "ewtodd",
         "repo": "Curriculum-Vitae",
-        "rev": "8f9291905ffad5d96799249ecc47e13d93abf23a",
+        "rev": "ffd237b89f412f3d12b146602a4a2dc86f52b85a",
         "type": "github"
       },
       "original": {
@@ -1708,11 +1708,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792702458,
-        "narHash": "sha256-qQEEp4yDp/vimhnF67O+P6Bx8W1ZOX5R/mey3NoCFng=",
+        "lastModified": 1797874567,
+        "narHash": "sha256-3FvWRhD8YnVHpqXCytnPP3fE8JvCpU1Uyh/iLnFxjQU=",
         "owner": "ewtodd",
         "repo": "website",
-        "rev": "577cfafd3551f12736eeb933170aa440aaa56b2c",
+        "rev": "71d3fcb7c2e281e6a0c7ee6468e4543e09948c48",
         "type": "github"
       },
       "original": {
