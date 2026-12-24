@@ -317,13 +317,12 @@ in
         # Every chat is fiona: whatever eklow serves (maitred router.extra), son-of-anton's auto when eklow is down.
         gateway.model = "fiona";
         # Models fiona may not hand a worker (relay send's model): eklow is reached only through fiona's own
-        # route, auto (which falls back to eklow) is not for workers, and the DeepSeek API is not for workers.
+        # route and auto (which falls back to eklow) is not for workers.
         # She is offered what maitred reports as serving, less these.
         relay.hidden_models = [
           "fiona"
           "auto"
           "eklow/"
-          "deepseek/"
         ];
         # A worker fiona starts without naming a model, or with "default", runs on maitred's "workers" route:
         # son-of-anton's servers only, never eklow. On 2026-11-07 a worker on "auto" moved to eklow while GLM's
