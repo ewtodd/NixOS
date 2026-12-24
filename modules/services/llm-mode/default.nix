@@ -5,7 +5,7 @@
   ...
 }:
 
-# Which model set owns a host's GPUs. On son-of-anton: an unholy instance, a mode of its own name (`hy4`: Hy4
+# Which model set owns a host's GPUs. On son-of-anton: an unholy instance, a mode of its own name (`hy4.1`: Hy4.1
 # flash on both R9700s + the iGPU), or a mode of services.llmMode.modes, a Radiance instance on the R9700s beside
 # a gufo server on the iGPU (`dual`, `heretic`, `image`) or an unholy instance on the iGPU alone (`mistral`;
 # such an instance has no mode of its own). On fiona: an eklow instance, a mode of its own name
@@ -253,7 +253,10 @@ in
         if (action.id == "org.freedesktop.systemd1.manage-units" &&
             ${builtins.toJSON cfg.managers}.indexOf(subject.user) >= 0) {
           var unit = action.lookup("unit");
-          if (${builtins.toJSON allUnits}.indexOf(unit) >= 0 || /^llm-mode@[a-z0-9]+\.service$/.test(unit)) {
+          if (${builtins.toJSON allUnits}.indexOf(unit) >= 0 ||
+              ${
+                builtins.toJSON (map (m: "llm-mode@${m}.service") (lib.attrNames modes ++ [ "pause" ]))
+              }.indexOf(unit) >= 0) {
             return polkit.Result.YES;
           }
         }

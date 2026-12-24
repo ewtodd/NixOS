@@ -270,9 +270,9 @@ in
               };
             };
 
-            # unholy's llm-mode hy4 (NVFP4 experts, DFly2 drafts). Hy4 flash's efforts: high or none; text and images.
-            "hy4-flash" = {
-              name = "Hy4 flash";
+            # unholy's llm-mode hy4.1 (fp8 experts, DFly2.1 drafts). Hy4.1 flash's efforts: high or none; text and images.
+            "hy4.1-flash" = {
+              name = "Hy4.1 flash";
               variants = {
                 high = {
                   reasoningEffort = "high";

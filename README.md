@@ -45,7 +45,7 @@ Hosts:
   zfs-metrics, Jellyfin media server (Intel QSV transcoding, LAN only)
 - **tony** - living room kiosk: niri + Firefox kiosk on 4K 30 Hz, landing page of
   stream/site tiles, nightly 04:00 reboot to drop stale cookies
-- **son-of-anton** - LLM inference, one `llm-mode` at a time: Hy4 flash (unholy),
+- **son-of-anton** - LLM inference, one `llm-mode` at a time: Hy4.1 flash (unholy),
   Qwen4-35B-A3B (Radiance) + DeepSeek-V4.1-Flash (gufo), Qwen4-35B-A3B (Radiance) + NemoChonk Nano
   (unholy), or Radiance serving Gemma 4 31B heretic-ara or Qwen-Image 2.1 Turbo beside Qwen4-35B-A3B
   (gufo)
@@ -133,7 +133,7 @@ This is especially useful for git-versioned packages like niri, quickshell, and 
 ## AI Infrastructure
 The fleet distributes inference and gateway services across dedicated hosts:
 - **son-of-anton** (2x AMD R9700 Pro 32GB + Strix Halo iGPU) serves one mode at a time;
-  `llm-mode dual|heretic|hy4|image|mistral|status` switches between them without a redeploy:
+  `llm-mode dual|heretic|hy4.1|image|mistral|status` switches between them without a redeploy:
   - **dual** (the default) — **[Radiance](https://codeberg.org/StillDeadcode/radiance)** 2.9
     (:8100): Qwen4-35B-A3B (rotated int8, RadixArk's DFlash2 drafter merged in) tensor-parallel
     across the R9700s, its native 1M context, bf16 KV; built from source by
@@ -149,8 +149,8 @@ The fleet distributes inference and gateway services across dedicated hosts:
     the native 1M context sharing demand-mapped K/V): Gemma 4 31B heretic-ara (:8110; int8, refusals
     removed, 64k context, MTP, vision) and Qwen-Image 2.1 Turbo (:8120; IQ8R, OpenAI's images API,
     behind Open WebUI's image generation and edits)
-  - **hy4** — **unholy** (:8270, github.com/ewtodd/unholy): Hy4 flash across both R9700s and the
-    iGPU (hot experts FP8 on the cards, cold ones NVFP4 on the iGPU), 1M context, DFly2 drafts
+  - **hy4.1** — **unholy** (:8270, github.com/ewtodd/unholy): Hy4.1 flash across both R9700s and the
+    iGPU (BF16 experts quantized to fp8 at load), 1M context, DFly2.1 drafts
 - **fiona** (Arc A770M 16GB) runs **[eklow](https://github.com/ewtodd/eklow)**, one SYCL engine
   serving Qwen 4 35B-A3B (:8081, `llm-mode qwen4`; fiona's chat model, two slots sharing a 300k
   K/V pool in host memory, images and an MTP draft, and maitred's lowest tier, so "auto" lands

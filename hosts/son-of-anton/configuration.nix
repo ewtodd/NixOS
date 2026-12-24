@@ -43,28 +43,28 @@ in
       # The persistent prefix stores, one per instance (150 GB and 30 days each by default): the SATA RAID 0, not
       # the NVMe (/scratch).
       snapshotDir = "/work/unholy-snapshots";
-      # Hy4 flash (Tencent, 2026-11): the FP8 release's dense weights, its Engram pack beside it
-      # (/scratch/models/hy4-flash-engram). Routed experts (2026-12-02): the release's FP8 for the hot ones on the
-      # cards, NVFP4 from AngelSlim's SPARK-4Bit GGUF for the cold ones on the iGPU (--apu-experts-gguf; decode
-      # mean 47.6 tok/s vs 37.9 all-FP8 and 52.2 all-NVFP4, accuracy between the two); --expert-cache 32: the
-      # cards' FP8 copies follow the conversations served (every expert in NVFP4 on the iGPU; decode steps 4-9%
-      # shorter). 5 drafts per step from the checkpoint's DFly2 drafter; images (vision tower on the iGPU).
-      instances.hy4 = {
-        model = "/scratch/models/hy4-flash-fp8";
-        servedModelName = "hy4-flash";
+      # Hy4.1 flash (Tencent, 2026-12): the BF16 release, its Engram pack beside it
+      # (/scratch/models/hy4.1-flash-engram). Routed experts: the release's BF16 quantized to e4m3 at load for the
+      # cards' hot ones; NVFP4 from AngelSlim's Hy4.1-flash-SPARK-4Bit GGUF for the cold ones on the iGPU
+      # (--apu-experts-gguf; 2026-12-24: KL 3.26e-2 / 96.5% top-1 against the BF16 oracle, 37-54 tok/s decode);
+      # --expert-cache 32 lets the cards' fp8 copies follow the conversations (51.3 tok/s at 2 users). 7 drafts per
+      # step from the checkpoint's DFly2.1 drafter; images (vision tower on the iGPU).
+      instances."hy4.1" = {
+        model = "/scratch/models/hy4.1-flash";
+        servedModelName = "hy4.1-flash";
         port = 8270;
         kvTokens = 1048576;
         maxModelLen = 1048576;
         maxNumSeqs = 8;
         maxBatchTokens = 2048;
-        specDrafts = 5;
+        specDrafts = 7;
         prefixSnapshots = 64;
         # --routing-log: the experts each run picks, kept beside its prefix store; half of the next start's
         # placement of hot experts on the cards (the other half the package's profile).
         extraFlags = [
-          "--apu-experts-gguf /scratch/models/hy4-flash-angelslim/Hy4-flash-SPARK-4Bit.gguf"
+          "--apu-experts-gguf /scratch/models/hy4.1-flash-angelslim/Hy4.1-flash-SPARK-4Bit.gguf"
           "--expert-cache 32"
-          "--routing-log /work/unholy-snapshots/hy4/routing-log.txt"
+          "--routing-log /work/unholy-snapshots/hy4.1/routing-log.txt"
         ];
       };
       # NemoChonk Nano (mistralai/NemoChonk-Nano-95B-A7B-Preview, 2026-12): the release's MXFP4 experts and bf16

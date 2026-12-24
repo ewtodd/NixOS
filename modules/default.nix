@@ -916,7 +916,7 @@ with lib;
       };
       services.unholy = {
         enable = mkEnableOption ''
-          unholy, the engine for Hy4 flash across both R9700s and the Strix Halo iGPU, and for NemoChonk Nano
+          unholy, the engine for Hy4.1 flash across both R9700s and the Strix Halo iGPU, and for NemoChonk Nano
           on the iGPU alone, one unholy-<name>.service per instance.
           They all use the iGPU, so the instances conflict with each other, and they run alongside
           services.radiance or services.gufoStrix only under services.llmMode, which switches between them'';
@@ -957,10 +957,10 @@ with lib;
               options = {
                 model = mkOption {
                   type = types.str;
-                  example = "/scratch/models/hy4-flash-fp8";
+                  example = "/scratch/models/hy4.1-flash";
                   description = ''
-                    Checkpoint directory: Hy4 flash's FP8 release (its Engram pack in the sibling directory
-                    hy4-flash-engram) or NemoChonk Nano's release (Mistral's format).
+                    Checkpoint directory: Hy4.1 flash's BF16 release (its Engram pack in the sibling directory
+                    hy4.1-flash-engram) or NemoChonk Nano's release (Mistral's format).
                   '';
                 };
                 profile = mkOption {
@@ -973,7 +973,7 @@ with lib;
                 };
                 servedModelName = mkOption {
                   type = types.str;
-                  example = "hy4-flash";
+                  example = "hy4.1-flash";
                 };
                 devices = mkOption {
                   type = types.nullOr types.str;
@@ -1012,11 +1012,11 @@ with lib;
                   description = "Tokens per engine step (--max-batch-tokens): decode tokens first, prefill chunks fill the rest.";
                 };
                 specDrafts = mkOption {
-                  type = types.ints.between 0 5;
+                  type = types.ints.between 0 7;
                   default = 0;
                   description = ''
-                    Speculative decoding (--spec-drafts; 0 turns it off): Hy4 flash drafts up to 5 tokens per
-                    step with its DFly2 drafter (on card 1), NemoChonk Nano up to 3 with its MTP layer. Outputs
+                    Speculative decoding (--spec-drafts; 0 turns it off): Hy4.1 flash drafts up to 7 tokens per
+                    step with its DFly2.1 drafter (on card 1), NemoChonk Nano up to 3 with its MTP layer. Outputs
                     are exactly what the model would produce without it.
                   '';
                 };
@@ -1025,7 +1025,7 @@ with lib;
                   default = 128;
                   description = ''
                     Slot-state snapshots kept for prefix caching (--prefix-snapshots), in pinned host memory:
-                    ~18 MB each for Hy4 flash, ~28 MB for NemoChonk Nano. A request that repeats an earlier
+                    ~18 MB each for Hy4.1 flash, ~28 MB for NemoChonk Nano. A request that repeats an earlier
                     prefix (the next chat turn, a shared system prompt) resumes from the deepest saved page
                     boundary it matches. 0 turns prefix caching off.
                   '';

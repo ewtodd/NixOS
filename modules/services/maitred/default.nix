@@ -64,7 +64,7 @@ let
       {
         id = "workers";
         upstreams = [
-          "unholy-hy4"
+          "unholy-hy4.1"
           "radiance"
           "gufo-qwen4"
           "gufo-deepseek"
@@ -75,7 +75,7 @@ let
     # slots: how many requests each server runs at once (son-of-anton's maxNumSeqs; gufo's sessions).
     upstreams = {
       # A cold 1M-token prefill takes ~20 min before the first token.
-      unholy-hy4 = {
+      "unholy-hy4.1" = {
         base_url = "http://${sonOfAnton}:8270/v1";
         timeout_secs = 3600;
         idle_timeout_secs = 3600;
@@ -149,10 +149,10 @@ let
     };
     modes = [
       {
-        name = "hy4";
-        label = "Hy4 flash";
+        name = "hy4.1";
+        label = "Hy4.1 flash";
         host = "son-of-anton";
-        upstreams = [ "unholy-hy4" ];
+        upstreams = [ "unholy-hy4.1" ];
       }
       {
         name = "dual";
@@ -197,19 +197,19 @@ let
         upstreams = [ "eklow" ];
       }
     ];
-    # reasoning_efforts: what each server takes (unholy: none/high for Hy4 flash, low/high/max for NemoChonk Nano;
+    # reasoning_efforts: what each server takes (unholy: none/high for Hy4.1 flash, low/high/max for NemoChonk Nano;
     # gufo: none/low/high/max for DeepSeek-V4.1-Flash; Radiance, gufo and eklow take Qwen 4's none/low/high/xhigh).
-    # "high" is each model's normal thinking whichever one "auto" lands on. tier: Hy4 flash and Qwen 4 35B-A3B on
-    # Radiance (never up together: llm-mode hy4 against dual and mistral), then DeepSeek-V4.1-Flash or NemoChonk
+    # "high" is each model's normal thinking whichever one "auto" lands on. tier: Hy4.1 flash and Qwen 4 35B-A3B on
+    # Radiance (never up together: llm-mode hy4.1 against dual and mistral), then DeepSeek-V4.1-Flash or NemoChonk
     # Nano, which "auto" reaches in llm-mode dual or mistral only once Radiance's eight slots are full, then Qwen 4
     # 35B-A3B on gufo's iGPU (heretic and image modes), then eklow on fiona, which is up when son-of-anton is not.
     models = [
       {
-        # Hy4 flash's template knows two efforts: no thinking (none, its no_think) and high.
-        id = "unholy/hy4-flash";
-        upstream = "unholy-hy4";
-        upstream_model = "hy4-flash";
-        display_name = "Hy4 flash";
+        # Hy4.1 flash's template knows two efforts: no thinking (none, its no_think) and high.
+        id = "unholy/hy4.1-flash";
+        upstream = "unholy-hy4.1";
+        upstream_model = "hy4.1-flash";
+        display_name = "Hy4.1 flash";
         context_length = 1048576;
         reasoning_efforts = [
           "none"
@@ -443,7 +443,7 @@ let
         name = "knoll";
         env = "MAITRED_KEY_KNOLL";
         models = [
-          "unholy/hy4-flash"
+          "unholy/hy4.1-flash"
           "gufo/deepseek-v4.1-flash"
           "radiance/qwen4-35b-a3b"
           "gufo/qwen4-35b-a3b"

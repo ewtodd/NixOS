@@ -402,8 +402,8 @@ in
             # The description is what fiona reads when she picks a worker's model (relay send's model).
             "auto".description =
               "maitred picks the strongest son-of-anton model serving (in dual mode Radiance's Qwen 4, then DeepSeek-V4.1-Flash while Radiance's slots are busy; in mistral mode NemoChonk Nano in DeepSeek's place); it can fall back to eklow if son-of-anton goes down";
-            # Hy4 flash: no thinking (none) or high.
-            "unholy/hy4-flash" = {
+            # Hy4.1 flash: no thinking (none) or high.
+            "unholy/hy4.1-flash" = {
               reasoning_effort = "high";
               reasoning_efforts = [
                 "none"
