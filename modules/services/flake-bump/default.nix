@@ -10,6 +10,9 @@ let
   bump = pkgs.writeShellApplication {
     name = "flake-bump";
     runtimeInputs = with pkgs; [
+      # The commit runs the repo's pre-commit hook (`#!/usr/bin/env bash`), and
+      # the service PATH is this list plus systemd's, neither of which has bash.
+      bash
       config.nix.package
       git
       jq
