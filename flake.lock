@@ -1336,11 +1336,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798171744,
-        "narHash": "sha256-hiOowz4Ml3lKBgW245oYXXUmRzH0rJ+MTBB65tS8w90=",
+        "lastModified": 1798174034,
+        "narHash": "sha256-d53d+ikavmQxc5tJAeQESgd55+rXQzF7pXP4vum6WJ8=",
         "owner": "ewtodd",
         "repo": "son-of-anton",
-        "rev": "527f0bdaaabbe5bef904271be9cd08b38f287884",
+        "rev": "b5cff8a352d71895b30debf4783fcd93dc003b81",
         "type": "github"
       },
       "original": {
