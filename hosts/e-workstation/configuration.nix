@@ -140,6 +140,16 @@ in
     };
     security.harden.enable = true;
     owner.e.enable = true;
+    # The son-of-anton read-only web views (settings.webui.listen, one port per
+    # instance); nu's Caddy reverse-proxies them and is the only allowed source.
+    firewall.allowFrom = {
+      "8781" = [ "10.0.0.7" ];
+      "8782" = [ "10.0.0.7" ];
+      "8783" = [ "10.0.0.7" ];
+      "8784" = [ "10.0.0.7" ];
+      "8785" = [ "10.0.0.7" ];
+      "8786" = [ "10.0.0.7" ];
+    };
     services.backup.client = {
       enable = true;
       # ssh:// form: the shorthand cannot carry a port, and sshd here runs on 2222.
@@ -205,6 +215,10 @@ in
             author_name = "son-of-anton-bot";
             author_email = "307402699+son-of-anton-bot@users.noreply.github.com";
           };
+          settings.webui = {
+            listen = "0.0.0.0:8781";
+            url = "https://soa.ethanwtodd.com/work/";
+          };
         };
         play = {
           user = "e-play";
@@ -220,6 +234,10 @@ in
           settings.git = {
             author_name = "son-of-anton-bot";
             author_email = "307402699+son-of-anton-bot@users.noreply.github.com";
+          };
+          settings.webui = {
+            listen = "0.0.0.0:8782";
+            url = "https://soa.ethanwtodd.com/play/";
           };
         };
 
@@ -245,6 +263,10 @@ in
             # folder beside her notes; play shares it (son-of-anton 1e3b702d).
             shared_folders = [ "/srv/household" ];
           };
+          settings.webui = {
+            listen = "0.0.0.0:8783";
+            url = "https://soa.ethanwtodd.com/house/";
+          };
         };
 
         ricky = {
@@ -267,10 +289,14 @@ in
             group_sessions_per_user = false;
           };
           # fiona's chat is always on (eklow); project work waits for the evening (son-of-anton's GPU).
-          settings.relay.worker_hours = [
+          settings.relay.agent_hours = [
             20
             7
           ];
+          settings.webui = {
+            listen = "0.0.0.0:8784";
+            url = "https://soa.ethanwtodd.com/ricky/";
+          };
         };
 
         markets = {
@@ -290,10 +316,14 @@ in
             group_sessions_per_user = false;
           };
           # fiona's chat is always on (eklow); project work waits for the evening (son-of-anton's GPU).
-          settings.relay.worker_hours = [
+          settings.relay.agent_hours = [
             20
             7
           ];
+          settings.webui = {
+            listen = "0.0.0.0:8785";
+            url = "https://soa.ethanwtodd.com/markets/";
+          };
         };
 
         parents = {
@@ -310,25 +340,29 @@ in
             read_unmentioned = true;
           };
           settings.gateway.group_sessions_per_user = false;
+          settings.webui = {
+            listen = "0.0.0.0:8786";
+            url = "https://soa.ethanwtodd.com/parents/";
+          };
         };
       };
 
       settings = {
         # Every chat is fiona: whatever eklow serves (maitred router.extra), son-of-anton's auto when eklow is down.
         gateway.model = "fiona";
-        # Models fiona may not hand a worker (relay send's model): eklow is reached only through fiona's own
-        # route and auto (which falls back to eklow) is not for workers.
+        # Models fiona may not hand an agent (relay send's model): eklow is reached only through fiona's own
+        # route and auto (which falls back to eklow) is not for agents.
         # She is offered what maitred reports as serving, less these.
         relay.hidden_models = [
           "fiona"
           "auto"
           "eklow/"
         ];
-        # A worker fiona starts without naming a model, or with "default", runs on maitred's "workers" route:
-        # son-of-anton's servers only, never eklow. On 2026-11-07 a worker on "auto" moved to eklow while GLM's
+        # An agent fiona starts without naming a model, or with "default", runs on maitred's "agents" route:
+        # son-of-anton's servers only, never eklow. On 2026-11-07 an agent on "auto" moved to eklow while GLM's
         # (since retired) server was down for 36 s and stayed there for hours; two long conversations on fiona's card cost every
         # turn of hers ~100 s of re-prefill. The send fails clearly when no son-of-anton model is up.
-        relay.default_model = "workers";
+        relay.default_model = "agents";
         model = {
           # maitred's routed id: the strongest model son-of-anton is serving, kept per conversation where its
           # context is cached. "high" is each model's normal thinking.
@@ -350,8 +384,8 @@ in
           model = "auto";
           model_provider = "custom";
         };
-        # Sub-agents run whichever son-of-anton mode is up (maitred's "workers" route), never on fiona's eklow.
-        delegation.model = "workers";
+        # Sub-agents run whichever son-of-anton mode is up (maitred's "agents" route), never on fiona's eklow.
+        delegation.model = "agents";
         # Old model names a stored session or job may still pin: soa-d rewrites them at start and resolves them.
         models.renamed = {
           # llm-modes ds4, glm and qwen were retired on 2026-12-07: DeepSeek-V4-Flash's pins follow its successor,
@@ -398,7 +432,7 @@ in
           # metadata only and no longer pin the picker.
           discover_models = true;
           models = {
-            # The description is what fiona reads when she picks a worker's model (relay send's model).
+            # The description is what fiona reads when she picks an agent's model (relay send's model).
             "auto".description =
               "maitred picks the strongest son-of-anton model serving (in dual mode Radiance's Qwen 4, then DeepSeek-V4.1-Flash while Radiance's slots are busy; in mistral mode NemoChonk Nano in DeepSeek's place); it can fall back to eklow if son-of-anton goes down";
             # Hy4.1 flash: no thinking (none) or high.
@@ -470,7 +504,7 @@ in
             };
           };
         };
-        # The physics mode (son-of-anton problem run): a worker and a manager, both on auto, with model
+        # The physics mode (son-of-anton problem run): an agent and a manager, both on auto, with model
         # code run in this runtime under bubblewrap. Limits are the defaults (8 work sessions, 400k tokens a
         # session, 3M a run, 8 hours); an instance that runs problems also sets data_dirs and workspace_root.
         physics = {

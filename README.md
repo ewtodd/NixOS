@@ -169,6 +169,7 @@ The fleet distributes inference and gateway services across dedicated hosts:
       search), `nixos` (Nix/NixOS lookups), `arxiv`, and `context7`
   - **SearXNG** metasearch, backing the searxng MCP and son-of-anton's web search
   - **Open WebUI** at `ai.ethanwtodd.com` (behind Anubis PoW; models via maitred)
+  - **son-of-anton read-only web view** at `soa.ethanwtodd.com/<instance>/` (one-use Signal code)
 - **e-workstation** runs the **son-of-anton** agent (github.com/ewtodd/son-of-anton),
   successor to temple-server: one system service per account on a shared Signal
   number, and each account's CLI shares its service's session state

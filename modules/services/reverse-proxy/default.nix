@@ -114,6 +114,56 @@ in
       # Gateway hostname (maitred :4002).
       virtualHosts."llm.ethanwtodd.com".extraConfig = "import security-headers\n" + llmRoutes;
 
+      # Read-only web views of the son-of-anton instances on e-workstation.
+      # Each path goes to that instance's listener, which authenticates with a
+      # one-use code sent over Signal; Caddy adds no auth of its own. No encode:
+      # the session streams are Server-Sent Events and must flush at once.
+      virtualHosts."soa.ethanwtodd.com".extraConfig = ''
+        import security-headers
+        redir /work /work/ 308
+        redir /play /play/ 308
+        redir /house /house/ 308
+        redir /ricky /ricky/ 308
+        redir /markets /markets/ 308
+        redir /parents /parents/ 308
+        handle_path /work/* {
+          reverse_proxy http://10.0.0.4:8781 {
+            flush_interval -1
+          }
+        }
+        handle_path /play/* {
+          reverse_proxy http://10.0.0.4:8782 {
+            flush_interval -1
+          }
+        }
+        handle_path /house/* {
+          reverse_proxy http://10.0.0.4:8783 {
+            flush_interval -1
+          }
+        }
+        handle_path /ricky/* {
+          reverse_proxy http://10.0.0.4:8784 {
+            flush_interval -1
+          }
+        }
+        handle_path /markets/* {
+          reverse_proxy http://10.0.0.4:8785 {
+            flush_interval -1
+          }
+        }
+        handle_path /parents/* {
+          reverse_proxy http://10.0.0.4:8786 {
+            flush_interval -1
+          }
+        }
+        handle / {
+          respond "Son of Anton read-only web view. Open the link from your Signal chat." 200
+        }
+        handle {
+          respond "not found" 404
+        }
+      '';
+
       # Pure honeypot: nothing legitimate uses this name, so every request is
       # a bot. No Anubis; straight into the tarpit.
       virtualHosts."admin.ethanwtodd.com".extraConfig = ''

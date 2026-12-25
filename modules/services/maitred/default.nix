@@ -52,8 +52,8 @@ let
     # "fiona" is eklow's auto: routed the same way, but only among the models eklow serves (whichever of its modes is
     # up), and a 503 (never another server) when it is down, so son-of-anton's chats (fiona) fall back to "auto"
     # themselves.
-    # "workers" is son-of-anton's own auto: routed the same way among son-of-anton's servers only, never eklow, and a 503
-    # when none is up. fiona's relay workers start on it (son-of-anton relay.default_model). On 2026-11-07 a worker on "auto"
+    # "agents" is son-of-anton's own auto: routed the same way among son-of-anton's servers only, never eklow, and a 503
+    # when none is up. fiona's relay agents start on it (son-of-anton relay.default_model). On 2026-11-07 an agent on "auto"
     # moved to eklow while GLM (since retired) restarted after a crash (36 s) and stayed there for hours, as long conversations do: two long
     # conversations on fiona's card cost every turn of hers ~100 s of re-prefill.
     router.extra = [
@@ -62,7 +62,7 @@ let
         upstreams = [ "eklow" ];
       }
       {
-        id = "workers";
+        id = "agents";
         upstreams = [
           "unholy-hy4.1"
           "radiance"

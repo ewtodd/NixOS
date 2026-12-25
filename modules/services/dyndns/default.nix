@@ -17,6 +17,7 @@ let
     "llm"
     "mc"
     "office"
+    "soa"
     "ssh"
     "status"
     "www"
